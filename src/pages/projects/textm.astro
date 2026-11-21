@@ -1,0 +1,274 @@
+---
+import IconifyLoader from "@components/misc/IconifyLoader.astro";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { url } from "@utils/url-utils";
+
+const title = "Textm";
+const description =
+	"Windows Server Core 可用的终端 / 图形双模式编辑器：单文件 exe，多光标、26 种语言高亮、工程搜索、Word / Excel、Git、LSP、调试、插件与远程开发。";
+
+const repoUrl = "https://github.com/OrangeArtc0915/Server-core-manager/tree/tool/textm";
+const downloadUrl = "https://github.com/OrangeArtc0915/Server-core-manager/releases/tag/textm-v2.0.0";
+const giteeUrl = "https://gitee.com/orangearc655743/server-core-manager/releases/tag/textm-v2.0.0";
+const issuesUrl = "https://github.com/OrangeArtc0915/Server-core-manager/issues";
+
+const techStack = ["Rust", "Win32 API", "ConPTY", "手写 DAP / LSP", "Boa JS"];
+
+const features = [
+	{
+		icon: "material-symbols:terminal",
+		name: "终端与图形双后端",
+		desc: "TUI 与 Win32 GUI 共用同一状态机与文本网格渲染，快捷键一致；图形模式用系统 GDI，不需要 .NET / WebView。",
+	},
+	{
+		icon: "material-symbols:edit-note",
+		name: "日常编辑",
+		desc: "多光标、撤销 / 重做、自动缩进、括号与引号自动配对、彩虹括号、代码折叠、书签、粘性滚动、小地图、自动换行。",
+	},
+	{
+		icon: "material-symbols:text-fields",
+		name: "编码与换行",
+		desc: "UTF-8 / UTF-8 BOM / GBK / UTF-16LE / UTF-16BE 自动识别与另存，LF / CRLF / CR 随时切换。",
+	},
+	{
+		icon: "material-symbols:search",
+		name: "查找与工程搜索",
+		desc: "文件内与工程级替换，支持正则捕获组、包含 / 排除 glob、遵循 .gitignore、跨行匹配与搜索历史。",
+	},
+	{
+		icon: "material-symbols:code",
+		name: "26 种语言高亮",
+		desc: "Rust、Python、JS/TS、Go、C/C++、C#、Java、JSON、HTML、CSS、Markdown、SQL、YAML、PowerShell 等，外加自定义语言与代码片段。",
+	},
+	{
+		icon: "material-symbols:table-chart",
+		name: "Word 与 Excel",
+		desc: ".docx 段落编辑、加粗 / 斜体 / 下划线、GUI 页面视图分页排版；.xlsx 多工作表、样式、合并、冻结筛选、90+ 函数与跨表引用。",
+	},
+	{
+		icon: "material-symbols:account-tree",
+		name: "Git、LSP 与调试",
+		desc: "Git 面板（暂存 / 提交 / 差异 / 历史 / 分支 / Blame）、LSP 补全与跳转、手写 DAP 客户端读取 launch.json 断点调试。",
+	},
+	{
+		icon: "material-symbols:extension",
+		name: "插件与远程",
+		desc: "内嵌 Boa JS 引擎加载自有插件；UNC / SMB 工作区，或通过系统 ssh / scp 执行远端命令、打开与回传远端文件。",
+	},
+];
+
+const steps = [
+	{
+		name: "下载并解压",
+		desc: "从 Releases 下载 textm-v2.0.0-win-x64.zip，解压得到 textm.exe、使用说明.txt 与 docs\\技术文档.md。",
+	},
+	{
+		name: "选择形态启动",
+		desc: "textm.exe 进入终端模式；textm.exe --gui 打开图形窗口；也可以直接把文件路径跟在后面打开。",
+	},
+	{
+		name: "按需配置",
+		desc: "Ctrl+, 打开设置页；在 config.ini 里填 lsp.<语言> 接语言服务器，填 debug.<类型> 接调试适配器。",
+	},
+];
+
+const shortcuts = [
+	{ key: "Ctrl+Shift+P", desc: "命令面板" },
+	{ key: "Ctrl+P", desc: "快速打开工程文件" },
+	{ key: "Ctrl+F / Ctrl+H", desc: "查找 / 替换" },
+	{ key: "Ctrl+Shift+F", desc: "工程搜索" },
+	{ key: "Ctrl+B", desc: "显示 / 隐藏侧边栏" },
+	{ key: "Ctrl+,", desc: "设置页" },
+	{ key: "F4", desc: "菜单浮层" },
+	{ key: "F12", desc: "跳转到定义" },
+	{ key: "Ctrl+`", desc: "打开底部终端" },
+];
+---
+
+<MainGridLayout title={title} description={description}>
+  <IconifyLoader />
+  <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative min-h-32">
+    <div class="card-base z-10 px-9 py-6 relative w-full">
+      <!-- 页面标题 -->
+      <div class="flex flex-col items-start justify-center mb-8">
+        <h1 class="text-4xl font-bold text-black/90 dark:text-white/90 mb-2 relative
+                  before:w-1 before:h-8 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          Textm
+        </h1>
+        <p class="text-lg text-black/60 dark:text-white/60">
+          终端 / 图形双模式编辑器，单文件 exe，在 Server Core 上也能有接近桌面编辑器的体验。
+        </p>
+        <div class="flex flex-wrap gap-2 mt-4">
+          {techStack.map((tech) => (
+            <span class="px-2 py-1 text-xs bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 rounded">
+              {tech}
+            </span>
+          ))}
+          <span class="px-2 py-1 text-xs bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 rounded-full">
+            已完成
+          </span>
+        </div>
+        <div class="flex flex-wrap gap-2 mt-6">
+          <a href={downloadUrl} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-gradient-primary btn-gradient-lg">
+            <iconify-icon icon="material-symbols:download" width="18" height="18"></iconify-icon>
+            下载最新版
+          </a>
+          <a href={giteeUrl} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-gradient-primary btn-gradient-lg">
+            <iconify-icon icon="mdi:git" width="18" height="18"></iconify-icon>
+            Gitee 下载
+          </a>
+          <a href={repoUrl} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-github btn-gradient-lg">
+            <iconify-icon icon="mdi:github" width="18" height="18"></iconify-icon>
+            GitHub 仓库
+          </a>
+          <a href={url("/projects/")} class="btn-gradient btn-gradient-primary btn-gradient-lg">
+            <iconify-icon icon="material-symbols:arrow-back" width="18" height="18"></iconify-icon>
+            返回项目展示
+          </a>
+        </div>
+      </div>
+
+      <!-- 项目简介 -->
+      <div class="mb-10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          这是什么
+        </h2>
+        <div class="text-black/70 dark:text-white/70 leading-relaxed space-y-3">
+          <p>
+            Server Core 上没有 VS Code 可用，而远程把文件拖回本地改、再传回去，效率很低。
+            Textm 把编辑器做成了一个 exe：终端里能开，图形会话里也能开，两种形态共用同一套状态与键位，
+            打开同一个文件得到同样的结果。
+          </p>
+          <p>
+            它的依赖非常克制：除插件使用的纯 Rust JS 引擎 Boa 外，文字处理、编码识别、正则、表格、
+            ZIP / XML、Git 调用与 LSP / DAP 协议都自己实现或直接用系统组件。所以不需要装运行时，
+            把 textm.exe 复制到服务器上就能编辑代码、改配置、看日志。
+          </p>
+        </div>
+      </div>
+
+      <!-- 功能 -->
+      <div class="mb-10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          主要功能
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {features.map((feature) => (
+            <div class="bg-white dark:bg-transparent rounded-lg border border-black/10 dark:border-white/10 p-5 hover:shadow-lg transition-shadow duration-300">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-black/5 dark:bg-white/10">
+                  <iconify-icon icon={feature.icon} width="22" height="22" style="color: var(--primary)"></iconify-icon>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <h3 class="text-lg font-semibold text-black/90 dark:text-white/90 mb-1">
+                    {feature.name}
+                  </h3>
+                  <p class="text-sm text-black/60 dark:text-white/60 leading-relaxed">
+                    {feature.desc}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <!-- 快速开始 -->
+      <div class="mb-10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          快速开始
+        </h2>
+        <ol class="space-y-3">
+          {steps.map((step, index) => (
+            <li class="bg-white dark:bg-transparent rounded-lg border border-black/10 dark:border-white/10 p-5">
+              <div class="flex items-start gap-4">
+                <span class="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-sm font-bold text-white bg-[var(--primary)]">
+                  {index + 1}
+                </span>
+                <div class="flex-1 min-w-0">
+                  <h3 class="text-base font-semibold text-black/90 dark:text-white/90 mb-1">
+                    {step.name}
+                  </h3>
+                  <p class="text-sm text-black/60 dark:text-white/60 leading-relaxed">
+                    {step.desc}
+                  </p>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <!-- 快捷键 -->
+      <div class="mb-10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          常用快捷键
+        </h2>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {shortcuts.map((item) => (
+            <div class="flex items-center gap-3 rounded-lg border border-black/10 dark:border-white/10 px-4 py-3">
+              <kbd class="px-2 py-1 text-xs font-mono rounded border border-black/15 dark:border-white/20 bg-black/5 dark:bg-white/10 text-black/80 dark:text-white/80 shrink-0">
+                {item.key}
+              </kbd>
+              <span class="text-sm text-black/70 dark:text-white/70">{item.desc}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <!-- 系统要求 -->
+      <div class="mb-10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          系统要求
+        </h2>
+        <ul class="list-disc pl-5 space-y-2 text-black/70 dark:text-white/70 leading-relaxed">
+          <li>Windows 10 / Windows Server 2016 及以上（含 Server Core），x64</li>
+          <li>终端模式只需控制台窗口；图形模式使用系统 GDI，不需要 .NET / WebView</li>
+          <li>Git 功能需要系统安装 git.exe；LSP 与调试适配器（debugpy、lldb-dap 等）需自行安装</li>
+          <li>远程开发使用系统自带的 ssh.exe / scp.exe；单文件 textm.exe，无第三方运行库</li>
+        </ul>
+      </div>
+
+      <!-- 相关链接 -->
+      <div class="pt-8 border-t border-black/10 dark:border-white/10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          相关链接
+        </h2>
+        <div class="flex flex-wrap gap-2">
+          <a href={downloadUrl} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-gradient-primary btn-gradient-md">
+            <iconify-icon icon="material-symbols:download" width="18" height="18"></iconify-icon>
+            下载地址
+          </a>
+          <a href={`${repoUrl}#readme`} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-github btn-gradient-md">
+            <iconify-icon icon="mdi:github" width="18" height="18"></iconify-icon>
+            GitHub 页面
+          </a>
+          <a href={url("/wiki/scm/features/")} class="btn-gradient btn-gradient-primary btn-gradient-md">
+            <iconify-icon icon="material-symbols:menu-book" width="18" height="18"></iconify-icon>
+            在 SCM 里下载
+          </a>
+          <a href={issuesUrl} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-github btn-gradient-md">
+            <iconify-icon icon="material-symbols:bug-report" width="18" height="18"></iconify-icon>
+            问题反馈
+          </a>
+        </div>
+        <p class="mt-4 text-sm text-black/50 dark:text-white/50">
+          下载指向 textm-v2.0.0 发行包；GitHub 访问困难时可用上面的 Gitee 下载（同一个包）。
+        </p>
+      </div>
+    </div>
+  </div>
+</MainGridLayout>

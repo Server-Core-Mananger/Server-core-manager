@@ -1,0 +1,268 @@
+---
+import IconifyLoader from "@components/misc/IconifyLoader.astro";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { url } from "@utils/url-utils";
+
+const title = "scm-top";
+const description =
+	"零依赖的终端监控：只用系统自带的 Get-Counter 与 CIM，显示每核心 CPU、内存、磁盘与占内存最多的进程，离线可用，按 q 退出。";
+
+const repoUrl = "https://github.com/OrangeArtc0915/Server-core-manager/tree/tool/tuimonitor";
+const downloadUrl = "https://github.com/OrangeArtc0915/Server-core-manager/releases/tag/scm-top-v0.1.0";
+const giteeUrl = "https://gitee.com/orangearc655743/server-core-manager/releases/tag/scm-top-v0.1.0";
+const issuesUrl = "https://github.com/OrangeArtc0915/Server-core-manager/issues";
+
+const techStack = ["PowerShell 5.1", "Get-Counter", "CIM", "conhost"];
+
+const features = [
+	{
+		icon: "material-symbols:offline-bolt",
+		name: "零依赖、离线可用",
+		desc: "只用系统自带的 Get-Counter 与 CIM，不需要 btop / glances / 任何 choco 包；没有网络也能跑。",
+	},
+	{
+		icon: "material-symbols:memory",
+		name: "CPU 每核心占用",
+		desc: "优先用性能计数器拿到每个逻辑核心的负载；取不到时自动退回 CIM 的总负载，精度差一点但不会空屏。",
+	},
+	{
+		icon: "material-symbols:developer-board",
+		name: "内存与磁盘",
+		desc: "内存显示已用 / 总量与百分比；磁盘按卷列出容量与可用空间，一眼看出哪块盘快满了。",
+	},
+	{
+		icon: "material-symbols:list",
+		name: "占内存最多的进程",
+		desc: "按内存排序列出 Top 进程，附 PID 与占用；排查「服务器为什么卡」时不用再开任务管理器。",
+	},
+	{
+		icon: "material-symbols:timer",
+		name: "可调刷新间隔",
+		desc: "-IntervalSec 2 指定刷新秒数，默认 2 秒；采样在后台完成，画面不会闪。",
+	},
+	{
+		icon: "material-symbols:terminal",
+		name: "一个脚本 + 一个启动器",
+		desc: "scm-top.ps1 是全部内容，scm-top.cmd 负责用正确的参数拉起 PowerShell，双击即可。",
+	},
+	{
+		icon: "material-symbols:server-person",
+		name: "为 Server Core 准备",
+		desc: "专治 Server Core 上装不了现代监控工具的场景；不依赖桌面、不需要浏览器、不需要 Node。",
+	},
+	{
+		icon: "material-symbols:keyboard",
+		name: "按 q 即退",
+		desc: "不改变系统状态、不写配置、不留后台进程；按 q 或 Esc 立即退出并恢复光标。",
+	},
+];
+
+const steps = [
+	{
+		name: "下载并解压",
+		desc: "从 Releases 下载 scm-top-v0.1.0.zip，解压得到 scm-top.ps1 与 scm-top.cmd。",
+	},
+	{
+		name: "启动",
+		desc: "双击 scm-top.cmd，或执行 powershell -NoProfile -ExecutionPolicy Bypass -File scm-top.ps1。",
+	},
+	{
+		name: "看与退",
+		desc: "需要更慢的刷新节奏就加 -IntervalSec 5；看完按 q 或 Esc 退出。",
+	},
+];
+
+const shortcuts = [
+	{ key: "q", desc: "退出监控" },
+	{ key: "Esc", desc: "退出监控" },
+	{ key: "-IntervalSec 5", desc: "启动参数：每 5 秒刷新" },
+];
+---
+
+<MainGridLayout title={title} description={description}>
+  <IconifyLoader />
+  <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative min-h-32">
+    <div class="card-base z-10 px-9 py-6 relative w-full">
+      <!-- 页面标题 -->
+      <div class="flex flex-col items-start justify-center mb-8">
+        <h1 class="text-4xl font-bold text-black/90 dark:text-white/90 mb-2 relative
+                  before:w-1 before:h-8 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          scm-top
+        </h1>
+        <p class="text-lg text-black/60 dark:text-white/60">
+          零依赖终端监控：每核心 CPU、内存、磁盘与 Top 进程，一个 PowerShell 脚本，离线可用。
+        </p>
+        <div class="flex flex-wrap gap-2 mt-4">
+          {techStack.map((tech) => (
+            <span class="px-2 py-1 text-xs bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 rounded">
+              {tech}
+            </span>
+          ))}
+          <span class="px-2 py-1 text-xs bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 rounded-full">
+            已完成
+          </span>
+        </div>
+        <div class="flex flex-wrap gap-2 mt-6">
+          <a href={downloadUrl} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-gradient-primary btn-gradient-lg">
+            <iconify-icon icon="material-symbols:download" width="18" height="18"></iconify-icon>
+            下载最新版
+          </a>
+          <a href={giteeUrl} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-gradient-primary btn-gradient-lg">
+            <iconify-icon icon="mdi:git" width="18" height="18"></iconify-icon>
+            Gitee 下载
+          </a>
+          <a href={repoUrl} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-github btn-gradient-lg">
+            <iconify-icon icon="mdi:github" width="18" height="18"></iconify-icon>
+            GitHub 仓库
+          </a>
+          <a href={url("/projects/")} class="btn-gradient btn-gradient-primary btn-gradient-lg">
+            <iconify-icon icon="material-symbols:arrow-back" width="18" height="18"></iconify-icon>
+            返回项目展示
+          </a>
+        </div>
+      </div>
+
+      <!-- 项目简介 -->
+      <div class="mb-10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          这是什么
+        </h2>
+        <div class="text-black/70 dark:text-white/70 leading-relaxed space-y-3">
+          <p>
+            Server Core 上没有任务管理器，btop / glances 也不是系统自带，而它们的安装包往往要从 GitHub 下载 ——
+            在受限网络里经常卡在证书或代理上。scm-top 的判断很简单：既然系统自带性能计数器和 CIM，
+            那就只用这两样，把最常用的监控信息画在控制台里。
+          </p>
+          <p>
+            它原本是 SCM 主程序内置的「TUI 监控」入口，后来单独抽成可独立运行的工具：
+            一个 PowerShell 脚本 + 一个启动器，复制到任何 Windows Server 上双击就能看，
+            不安装、不写注册表、不留后台进程。
+          </p>
+        </div>
+      </div>
+
+      <!-- 功能 -->
+      <div class="mb-10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          主要功能
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {features.map((feature) => (
+            <div class="bg-white dark:bg-transparent rounded-lg border border-black/10 dark:border-white/10 p-5 hover:shadow-lg transition-shadow duration-300">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-black/5 dark:bg-white/10">
+                  <iconify-icon icon={feature.icon} width="22" height="22" style="color: var(--primary)"></iconify-icon>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <h3 class="text-lg font-semibold text-black/90 dark:text-white/90 mb-1">
+                    {feature.name}
+                  </h3>
+                  <p class="text-sm text-black/60 dark:text-white/60 leading-relaxed">
+                    {feature.desc}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <!-- 快速开始 -->
+      <div class="mb-10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          快速开始
+        </h2>
+        <ol class="space-y-3">
+          {steps.map((step, index) => (
+            <li class="bg-white dark:bg-transparent rounded-lg border border-black/10 dark:border-white/10 p-5">
+              <div class="flex items-start gap-4">
+                <span class="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-sm font-bold text-white bg-[var(--primary)]">
+                  {index + 1}
+                </span>
+                <div class="flex-1 min-w-0">
+                  <h3 class="text-base font-semibold text-black/90 dark:text-white/90 mb-1">
+                    {step.name}
+                  </h3>
+                  <p class="text-sm text-black/60 dark:text-white/60 leading-relaxed">
+                    {step.desc}
+                  </p>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <!-- 按键 -->
+      <div class="mb-10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          按键与参数
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {shortcuts.map((item) => (
+            <div class="flex items-center gap-3 rounded-lg border border-black/10 dark:border-white/10 px-4 py-3">
+              <kbd class="px-2 py-1 text-xs font-mono rounded border border-black/15 dark:border-white/20 bg-black/5 dark:bg-white/10 text-black/80 dark:text-white/80 shrink-0">
+                {item.key}
+              </kbd>
+              <span class="text-sm text-black/70 dark:text-white/70">{item.desc}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <!-- 系统要求 -->
+      <div class="mb-10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          系统要求
+        </h2>
+        <ul class="list-disc pl-5 space-y-2 text-black/70 dark:text-white/70 leading-relaxed">
+          <li>Windows 10 / Windows Server 2016 及以上（含 Server Core），x64</li>
+          <li>Windows PowerShell 5.1 即可，无需 PowerShell 7、Node、.NET 运行时</li>
+          <li>首次读取性能计数器可能需要几秒；权限不足时自动退回 CIM</li>
+          <li>只读监控，不修改系统设置，也不常驻后台</li>
+        </ul>
+      </div>
+
+      <!-- 相关链接 -->
+      <div class="pt-8 border-t border-black/10 dark:border-white/10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          相关链接
+        </h2>
+        <div class="flex flex-wrap gap-2">
+          <a href={downloadUrl} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-gradient-primary btn-gradient-md">
+            <iconify-icon icon="material-symbols:download" width="18" height="18"></iconify-icon>
+            下载地址
+          </a>
+          <a href={`${repoUrl}#readme`} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-github btn-gradient-md">
+            <iconify-icon icon="mdi:github" width="18" height="18"></iconify-icon>
+            GitHub 页面
+          </a>
+          <a href={url("/wiki/scm/features/")} class="btn-gradient btn-gradient-primary btn-gradient-md">
+            <iconify-icon icon="material-symbols:menu-book" width="18" height="18"></iconify-icon>
+            在 SCM 里使用
+          </a>
+          <a href={issuesUrl} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-github btn-gradient-md">
+            <iconify-icon icon="material-symbols:bug-report" width="18" height="18"></iconify-icon>
+            问题反馈
+          </a>
+        </div>
+        <p class="mt-4 text-sm text-black/50 dark:text-white/50">
+          下载指向 scm-top-v0.1.0 发行包；GitHub 访问困难时可用上面的 Gitee 下载（同一个包）。
+        </p>
+      </div>
+    </div>
+  </div>
+</MainGridLayout>

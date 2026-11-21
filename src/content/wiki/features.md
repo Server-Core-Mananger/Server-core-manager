@@ -15,7 +15,7 @@ order: 1
 | 环境与安全 | **角色与功能** | 已装 / 未装筛选、勾选批量安装与移除、依赖详情、重启服务器 |
 | 环境与安全 | **安全基线** | 10 项检查、按项修复、证据与建议 |
 | 程序 | **程序管理** | 添加程序、启动、启动参数、后台常驻、启动诊断、移除 |
-| 程序 | **SCM附属** | 三套附属工具（scterm / scm-top / CraftDock）：查看本地状态，GitHub / Gitee 双线路下载发行包 |
+| 程序 | **SCM附属** | 四套附属工具（scterm / scm-top / Textm / CraftDock）：查看本地状态，GitHub / Gitee 双线路下载发行包 |
 | 程序 | **兼容档案** | 程序兼容档案：能不能跑、要补什么运行时、推荐启动参数 |
 | 程序 | **运行库** | Node / Python / Go / Java / PHP / Bun 多版本安装、切换 current、修复 PATH |
 | 程序 | **数据库** | PostgreSQL / MySQL 8 安装、初始化实例、服务、建库、备份 / 还原 |
@@ -92,12 +92,13 @@ order: 1
 
 ## 附属工具
 
-「SCM附属」页管理三套可以独立运行的工具，源码在 GitHub 的独立分支，发行包同时放在 GitHub 与 Gitee：
+「SCM附属」页管理四套可以独立运行的工具，源码在 GitHub 的独立分支，发行包同时放在 GitHub 与 Gitee：
 
 | 工具 | 内容 | 获取 |
 |---|---|---|
 | **scterm** | Rust 单文件终端多路复用 | `tool/scterm` 分支 ｜ `scterm-v0.1.0` 发行包 |
 | **scm-top** | 零依赖 TUI 监控（PowerShell） | `tool/tuimonitor` 分支 ｜ `scm-top-v0.1.0` 发行包 |
+| **Textm** | 终端 / 图形双模式编辑器（Rust） | `tool/textm` 分支 ｜ `textm-v2.0.0` 发行包 |
 | **CraftDock** | TypeScript 终端服务器管理 | `tool/craftdock` 分支 ｜ `craftdock-v1.0.0` 发行包 |
 
 页面里选中一行即可从 GitHub 或 Gitee 下载发行包，解压到 `payload\plugins\<工具>`；已安装时整体替换，失败保留旧版本。

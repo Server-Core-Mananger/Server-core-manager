@@ -78,9 +78,48 @@ export const projectsData: Project[] = [
 			"https://github.com/OrangeArtc0915/Server-core-manager/tree/tool/scterm",
 		downloadUrl:
 			"https://github.com/OrangeArtc0915/Server-core-manager/releases/tag/scterm-v0.1.0",
+		internalPage: "/projects/scterm/",
 		startDate: "2026-10-31",
 		featured: false,
 		tags: ["Windows Server Core", "终端", "TUI", "Rust", "GPL-3.0"],
+	},
+	{
+		id: "scm-top",
+		title: "scm-top",
+		description:
+			"零依赖的终端监控：只用系统自带的 Get-Counter 与 CIM，显示每核心 CPU、内存、磁盘与占内存最多的进程，离线可用；一个 PowerShell 脚本加一个启动器，复制到 Server Core 上双击即可。",
+		image: "",
+		category: "scm",
+		techStack: ["PowerShell 5.1", "Get-Counter", "CIM"],
+		status: "completed",
+		sourceCode:
+			"https://github.com/OrangeArtc0915/Server-core-manager/tree/tool/tuimonitor",
+		downloadUrl:
+			"https://github.com/OrangeArtc0915/Server-core-manager/releases/tag/scm-top-v0.1.0",
+		internalPage: "/projects/scm-top/",
+		startDate: "2026-10-01",
+		endDate: "2026-11-01",
+		featured: false,
+		tags: ["Windows Server Core", "监控", "TUI", "PowerShell", "GPL-3.0"],
+	},
+	{
+		id: "textm",
+		title: "Textm",
+		description:
+			"Windows Server Core 可用的终端 / 图形双模式编辑器：单文件 exe，多光标、26 种语言高亮、工程搜索、Word / Excel、Git、LSP、调试、插件与远程开发，除插件引擎外不引入第三方依赖。",
+		image: "",
+		category: "scm",
+		techStack: ["Rust", "Win32 API", "LSP", "DAP", "Boa JS"],
+		status: "completed",
+		sourceCode:
+			"https://github.com/OrangeArtc0915/Server-core-manager/tree/tool/textm",
+		downloadUrl:
+			"https://github.com/OrangeArtc0915/Server-core-manager/releases/tag/textm-v2.0.0",
+		internalPage: "/projects/textm/",
+		startDate: "2026-10-01",
+		endDate: "2026-11-21",
+		featured: false,
+		tags: ["Windows Server Core", "编辑器", "TUI", "Rust", "GPL-3.0"],
 	},
 ];
 

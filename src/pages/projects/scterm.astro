@@ -1,0 +1,274 @@
+---
+import IconifyLoader from "@components/misc/IconifyLoader.astro";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { url } from "@utils/url-utils";
+
+const title = "scterm";
+const description =
+	"为 Windows Server Core 打造的终端多路复用工具：标签页、窗格分屏、布局模板、会话恢复、64 套配色与回看搜索，零依赖单文件 exe，默认托管 PowerShell。";
+
+const repoUrl = "https://github.com/OrangeArtc0915/Server-core-manager/tree/tool/scterm";
+const downloadUrl = "https://github.com/OrangeArtc0915/Server-core-manager/releases/tag/scterm-v0.1.0";
+const giteeUrl = "https://gitee.com/orangearc655743/server-core-manager/releases/tag/scterm-v0.1.0";
+const issuesUrl = "https://github.com/OrangeArtc0915/Server-core-manager/issues";
+
+const techStack = ["Rust", "Win32 API", "ConPTY", "VT", "PowerShell"];
+
+const features = [
+	{
+		icon: "material-symbols:tab",
+		name: "标签页与窗格",
+		desc: "每个标签可以任意嵌套分屏，焦点按几何中心就近移动；支持放大、交换、拖动分隔线，比例范围 5%–95%。",
+	},
+	{
+		icon: "material-symbols:dashboard-customize",
+		name: "布局模板与会话恢复",
+		desc: "把常用的标签与分屏存成布局模板；正常退出时把标签、布局、焦点写进 session.toml，下次启动原样恢复。",
+	},
+	{
+		icon: "material-symbols:palette",
+		name: "64 套配色与渐变",
+		desc: "16 套 Windows Terminal 官方方案 + 48 套社区主题，另有 13 套渐变预设与背景图，可按 profile 单独覆盖。",
+	},
+	{
+		icon: "material-symbols:search",
+		name: "回看、搜索与选择",
+		desc: "滚轮回看历史输出，Ctrl+Shift+F 搜索回看缓冲；支持标记模式与矩形选择，复制时不吃进多余字符。",
+	},
+	{
+		icon: "material-symbols:keyboard-command-key",
+		name: "命令面板与自定义键位",
+		desc: "Ctrl+Shift+P 按中文名或动作 id 搜命令，所有操作都能重新绑定快捷键，配置集中在 config.toml。",
+	},
+	{
+		icon: "material-symbols:vertical-distribute",
+		name: "Quake 下拉终端",
+		desc: "注册全局热键，从任何窗口按一下就拉下终端，再按一下收起；适合在远程桌面里随手敲命令。",
+	},
+	{
+		icon: "material-symbols:terminal",
+		name: "默认托管 PowerShell",
+		desc: "启动即进 PowerShell（缺失时回退 Windows PowerShell 5.1），也可以切回自研的 cmd 风格 shell 与自定义 profile。",
+	},
+	{
+		icon: "material-symbols:package-2",
+		name: "零依赖单文件",
+		desc: "手写 Win32 FFI，不依赖第三方运行库；编译产物就是一个 scterm.exe，复制到 Server Core 上双击即可。",
+	},
+];
+
+const steps = [
+	{
+		name: "下载并解压",
+		desc: "从 Releases 下载 scterm-v0.1.0-win-x64.zip，解压到任意目录，只有一个 scterm.exe。",
+	},
+	{
+		name: "运行",
+		desc: "双击 scterm.exe，或在 cmd / PowerShell 里执行 .\\scterm.exe；默认直接进入 PowerShell 标签。",
+	},
+	{
+		name: "分屏与退出",
+		desc: "Ctrl+B 新建标签，Alt+Shift+- 左右分屏；关闭最后一个标签退出，退出时自动保存会话。",
+	},
+];
+
+const shortcuts = [
+	{ key: "Ctrl+B", desc: "新建标签" },
+	{ key: "Ctrl+Shift+B", desc: "新建并选择 profile" },
+	{ key: "Alt+Shift+-", desc: "左右分屏" },
+	{ key: "Alt+Shift++", desc: "上下分屏" },
+	{ key: "Alt+方向键", desc: "切换窗格焦点" },
+	{ key: "Ctrl+Shift+F", desc: "搜索回看缓冲" },
+	{ key: "Ctrl+Shift+P", desc: "命令面板" },
+	{ key: "Ctrl+S", desc: "打开设置" },
+	{ key: "Ctrl+Shift+W", desc: "关闭标签" },
+];
+---
+
+<MainGridLayout title={title} description={description}>
+  <IconifyLoader />
+  <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative min-h-32">
+    <div class="card-base z-10 px-9 py-6 relative w-full">
+      <!-- 页面标题 -->
+      <div class="flex flex-col items-start justify-center mb-8">
+        <h1 class="text-4xl font-bold text-black/90 dark:text-white/90 mb-2 relative
+                  before:w-1 before:h-8 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          scterm
+        </h1>
+        <p class="text-lg text-black/60 dark:text-white/60">
+          在原生 conhost 上做标签页与分屏的终端多路复用，零依赖单文件，专为没有 Windows Terminal 的 Server Core 准备。
+        </p>
+        <div class="flex flex-wrap gap-2 mt-4">
+          {techStack.map((tech) => (
+            <span class="px-2 py-1 text-xs bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 rounded">
+              {tech}
+            </span>
+          ))}
+          <span class="px-2 py-1 text-xs bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400 rounded-full">
+            v0.1.0
+          </span>
+        </div>
+        <div class="flex flex-wrap gap-2 mt-6">
+          <a href={downloadUrl} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-gradient-primary btn-gradient-lg">
+            <iconify-icon icon="material-symbols:download" width="18" height="18"></iconify-icon>
+            下载最新版
+          </a>
+          <a href={giteeUrl} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-gradient-primary btn-gradient-lg">
+            <iconify-icon icon="mdi:git" width="18" height="18"></iconify-icon>
+            Gitee 下载
+          </a>
+          <a href={repoUrl} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-github btn-gradient-lg">
+            <iconify-icon icon="mdi:github" width="18" height="18"></iconify-icon>
+            GitHub 仓库
+          </a>
+          <a href={url("/projects/")} class="btn-gradient btn-gradient-primary btn-gradient-lg">
+            <iconify-icon icon="material-symbols:arrow-back" width="18" height="18"></iconify-icon>
+            返回项目展示
+          </a>
+        </div>
+      </div>
+
+      <!-- 项目简介 -->
+      <div class="mb-10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          这是什么
+        </h2>
+        <div class="text-black/70 dark:text-white/70 leading-relaxed space-y-3">
+          <p>
+            Server Core 上没有 Windows Terminal 可用，因为它依赖 AppX 部署与 XAML / Composition 组件。
+            scterm 换了一条路：直接接管系统自带的 conhost，用 VT 序列驱动画面、用 Win32 接收输入，
+            把标签页、分屏、配色、搜索这些现代终端的能力做进一个 exe。
+          </p>
+          <p>
+            它不追求成为完整的终端模拟器，而是把「在服务器上同时干几件事」需要的东西做扎实：
+            多标签、任意嵌套窗格、布局模板、会话恢复、回看搜索、可改键位，以及一个随叫随到的 Quake 下拉终端。
+            不依赖第三方运行库，复制过去就能跑。
+          </p>
+        </div>
+      </div>
+
+      <!-- 功能 -->
+      <div class="mb-10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          主要功能
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {features.map((feature) => (
+            <div class="bg-white dark:bg-transparent rounded-lg border border-black/10 dark:border-white/10 p-5 hover:shadow-lg transition-shadow duration-300">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-black/5 dark:bg-white/10">
+                  <iconify-icon icon={feature.icon} width="22" height="22" style="color: var(--primary)"></iconify-icon>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <h3 class="text-lg font-semibold text-black/90 dark:text-white/90 mb-1">
+                    {feature.name}
+                  </h3>
+                  <p class="text-sm text-black/60 dark:text-white/60 leading-relaxed">
+                    {feature.desc}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <!-- 快速开始 -->
+      <div class="mb-10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          快速开始
+        </h2>
+        <ol class="space-y-3">
+          {steps.map((step, index) => (
+            <li class="bg-white dark:bg-transparent rounded-lg border border-black/10 dark:border-white/10 p-5">
+              <div class="flex items-start gap-4">
+                <span class="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-sm font-bold text-white bg-[var(--primary)]">
+                  {index + 1}
+                </span>
+                <div class="flex-1 min-w-0">
+                  <h3 class="text-base font-semibold text-black/90 dark:text-white/90 mb-1">
+                    {step.name}
+                  </h3>
+                  <p class="text-sm text-black/60 dark:text-white/60 leading-relaxed">
+                    {step.desc}
+                  </p>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <!-- 快捷键 -->
+      <div class="mb-10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          常用快捷键
+        </h2>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {shortcuts.map((item) => (
+            <div class="flex items-center gap-3 rounded-lg border border-black/10 dark:border-white/10 px-4 py-3">
+              <kbd class="px-2 py-1 text-xs font-mono rounded border border-black/15 dark:border-white/20 bg-black/5 dark:bg-white/10 text-black/80 dark:text-white/80 shrink-0">
+                {item.key}
+              </kbd>
+              <span class="text-sm text-black/70 dark:text-white/70">{item.desc}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <!-- 系统要求 -->
+      <div class="mb-10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          系统要求
+        </h2>
+        <ul class="list-disc pl-5 space-y-2 text-black/70 dark:text-white/70 leading-relaxed">
+          <li>Windows 10 / Windows Server 2016 及以上（含 Server Core），x64</li>
+          <li>系统自带 conhost 即可，不需要 Windows Terminal、不需要第三方运行库</li>
+          <li>默认托管 PowerShell；没有 PowerShell 7 时回退 Windows PowerShell 5.1</li>
+          <li>Quake 热键需要桌面会话；纯 Server Core 控制台会话可正常使用普通窗口</li>
+        </ul>
+      </div>
+
+      <!-- 相关链接 -->
+      <div class="pt-8 border-t border-black/10 dark:border-white/10">
+        <h2 class="text-2xl font-bold text-black/90 dark:text-white/90 mb-4 relative
+                  before:w-1 before:h-6 before:rounded-md before:bg-[var(--primary)]
+                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
+          相关链接
+        </h2>
+        <div class="flex flex-wrap gap-2">
+          <a href={downloadUrl} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-gradient-primary btn-gradient-md">
+            <iconify-icon icon="material-symbols:download" width="18" height="18"></iconify-icon>
+            下载地址
+          </a>
+          <a href={`${repoUrl}#readme`} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-github btn-gradient-md">
+            <iconify-icon icon="mdi:github" width="18" height="18"></iconify-icon>
+            GitHub 页面
+          </a>
+          <a href={url("/wiki/scterm/")} class="btn-gradient btn-gradient-primary btn-gradient-md">
+            <iconify-icon icon="material-symbols:menu-book" width="18" height="18"></iconify-icon>
+            使用文档
+          </a>
+          <a href={issuesUrl} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-github btn-gradient-md">
+            <iconify-icon icon="material-symbols:bug-report" width="18" height="18"></iconify-icon>
+            问题反馈
+          </a>
+        </div>
+        <p class="mt-4 text-sm text-black/50 dark:text-white/50">
+          下载指向 scterm-v0.1.0 发行包；GitHub 访问困难时可用上面的 Gitee 下载（同一个包）。
+        </p>
+      </div>
+    </div>
+  </div>
+</MainGridLayout>
