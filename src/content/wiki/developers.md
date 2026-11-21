@@ -25,18 +25,18 @@ Server-core-manager\                （main 分支 = 程序本体）
 ## 打包
 
 ```powershell
-.\pack.ps1 -Version v2.0
+.\pack.ps1 -Version v2.2
 ```
 
 产出两个文件到 `dist\`：
 
 - `ServerCoreManager.zip` —— **固定名字**，`install.ps1` 按这个名字取，每次发版必须上传
-- `ServerCoreManager-v2.0.zip` —— 内容相同，只是带版本号方便留档
+- `ServerCoreManager-v2.2.zip` —— 内容相同，只是带版本号方便留档
 
 打包会：
-- 排除 `logs` / `reports` / `backup` / `state` / `payload` / `dist` / `.git` 与所有 `.exe` / `.msi` / `.zip`
-- **例外**：`setup\` 下的美化素材（含 exe）会打进包，否则「一键美化终端」会缺素材
-- 打完自检内置素材是否齐全（字体 / Oh My Posh / Fastfetch / 主题 / 启动器）
+- 排除 `logs` / `reports` / `backup` / `state` / `payload` / `dist` / `.git` 与第三方 `.exe` / `.msi` / `.zip`
+- **例外**：`setup\dll\` 下的 .NET 依赖会进包；`ui\bin\ScmUi.exe` 是打包时现编的，也会进包；第三方程序与字体改为联网下载
+- 打完自检随包的文本资产（主题 / 启动器 / 字体脚本）是否齐全
 
 ## 发版流程
 
@@ -44,7 +44,7 @@ Server-core-manager\                （main 分支 = 程序本体）
 
 | 位置 | 说明 |
 |---|---|
-| `install.ps1` 的 `$GiteeVer` | 指向 Gitee 上的发行版 tag。**这个常量必须与 Gitee tag 一致** |
+| `install.ps1` 的 `$ScmVer` | 默认下载的发行版 tag（GitHub 与 Gitee 用同一个 tag） |
 | `RELEASE_NOTES.md` | 标题、本次更新小节、文件名表 |
 | 项目主页（`WEB` 分支） | 侧栏公告、时间线、新版本文章 |
 
@@ -53,7 +53,7 @@ Server-core-manager\                （main 分支 = 程序本体）
 1. 改上面的版本号，`pack.ps1 -Version vX.Y.Z` 打包
 2. 建 Release 并上传 `ServerCoreManager.zip`（**固定名**）+ 带版本号的那份
    - GitHub：tag 与 Release
-   - Gitee：发行版（**只有源码与发布包，不放源码树** —— Gitee 上只放 `install.ps1` 一个脚本文件）
+   - Gitee：发行版（**不放源码树** —— Gitee 上只放 `install.ps1` 一个脚本文件）
 3. **把 `install.ps1` 重新推到 Gitee** 的 `main` 分支 —— 一行安装的国内线路就是用它的 raw 地址
 
 > [!IMPORTANT]

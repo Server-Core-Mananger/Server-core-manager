@@ -26,7 +26,7 @@ export interface TimelineItem {
 export const timelineData: TimelineItem[] = [
 	{
 		id: "v2-2",
-		title: "2026-11 · 监控告警、系统维护与诊断工具",
+		title: "v2.2 · 监控告警、系统维护与诊断工具",
 		description:
 			"把日常运维闭环补齐：性能历史采样与 HTML 报表、阈值 / 事件告警（含维护窗口静默）、证书 / 驱动 / 启动项 / 系统状态备份；新增诊断工具（端口扫描 / DNS / 连通性 / pktmon 抓包 / 进程分析）、软件与权限（软件清单 / 静默卸载 / SMB / NTFS）、批量管理（采集 / 执行 / 装包 / 传文件 / 分发脚本）、脚本库与报告中心。页面 28 → 35，动作 155 → 200。",
 		type: "achievement",
@@ -41,6 +41,11 @@ export const timelineData: TimelineItem[] = [
 			"脚本库与报告中心：内置维护脚本预览后执行，报表打包、邮件附件与每日任务",
 		],
 		links: [
+			{
+				name: "发布说明",
+				url: "/posts/v2-2-release/",
+				type: "project",
+			},
 			{
 				name: "功能一览",
 				url: "/wiki/features/",
