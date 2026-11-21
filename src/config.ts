@@ -286,14 +286,14 @@ export const commentConfig: CommentConfig = {
 };
 
 export const announcementConfig: AnnouncementConfig = {
-	title: "v2.2 已发布", // 公告标题
-	content: "新增监控告警 / 维护窗口、系统维护、诊断工具、软件与权限、批量传文件、脚本库与报告中心：35 个页面、200 个功能动作。Gitee：irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 | iex ｜ GitHub：irm https://raw.githubusercontent.com/OrangeArtc0915/Server-core-manager/main/install.ps1 | iex", // 公告内容
+	title: "v2.3 已发布", // 公告标题
+	content: "和 Windows Admin Center 分工：移除系统更新 / 网络 / 本地账户 / 服务 / 防火墙 / 存储 / 计划任务 / 事件日志 8 个重复页面，现在是 27 个页面、151 个功能动作。Gitee：irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 | iex ｜ GitHub：irm https://raw.githubusercontent.com/OrangeArtc0915/Server-core-manager/main/install.ps1 | iex", // 公告内容
 	type: "info",
 	closable: true, // 允许用户关闭公告
 	link: {
 		enable: true, // 启用链接
 		text: "看更新了什么", // 链接文本
-		url: "/posts/v2-2-release/", // 链接 URL
+		url: "/posts/v2-3-release/", // 链接 URL
 		external: false, // 内部链接
 	},
 };

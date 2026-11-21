@@ -25,6 +25,41 @@ export interface TimelineItem {
 
 export const timelineData: TimelineItem[] = [
 	{
+		id: "v2-3",
+		title: "v2.3 · 和 Windows Admin Center 分工",
+		description:
+			"做减法：把和 Windows Admin Center 重复的 8 个页面整组移除 —— 系统更新、网络配置、本地账户、服务管理、防火墙、存储与备份、系统任务、日志中心，对应的动作分组一并下线。保留 WAC 没有的能力：环境补全、程序、运行库、数据库、诊断、权限、监控告警、批量、脚本与报告。页面 35 → 27，动作 200 → 151（37 组）。",
+		type: "achievement",
+		startDate: "2026-11-21",
+		skills: ["C#", "WinForms", "PowerShell", "Windows Admin Center"],
+		achievements: [
+			"移除 8 个与 WAC 重复的页面与对应动作分组，导航更短、包体更小",
+			"页面 35 → 27，功能动作 200 → 151（37 组），监控与诊断只保留系统快照",
+			"命令行下线 scm update，其余命令与 --json 输出不变",
+			"保留全部 Server Core 图形程序相关能力：环境补全、程序、兼容档案、运行库、数据库、终端美化",
+		],
+		links: [
+			{
+				name: "发布说明",
+				url: "/posts/v2-3-release/",
+				type: "project",
+			},
+			{
+				name: "功能一览",
+				url: "/wiki/features/",
+				type: "website",
+			},
+			{
+				name: "发布包（Gitee）",
+				url: "https://gitee.com/orangearc655743/server-core-manager/releases",
+				type: "website",
+			},
+		],
+		icon: "material-symbols:compare-arrows",
+		color: "#4f9cf9",
+		featured: true,
+	},
+	{
 		id: "v2-2",
 		title: "v2.2 · 监控告警、系统维护与诊断工具",
 		description:
