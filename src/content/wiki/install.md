@@ -9,17 +9,16 @@ order: 1
 
 | 项目 | 要求 |
 |---|---|
-| 系统 | **最低 Windows Server 2008 R2 SP1**；支持 2008 R2 / 2012 / 2012 R2 / 2016 / 2019 / 2022 / 2025 Core（实测 2022 Core build 20348.2700） |
-| PowerShell | 5.1 或更高（2016+ 系统自带；2008 R2 / 2012 / 2012 R2 用安装包里的前置脚本） |
+| 系统 | 目标：**Windows Server 2008 R2 SP1 及以上**（2008 R2 / 2012 / 2012 R2 / 2016 / 2019 / 2022 / 2025 Core）；**只有 2022 Core 做过完整实测** |
+| PowerShell | 5.1 或更高（2016+ 系统自带；2008 R2 / 2012 / 2012 R2 需先补 WMF 5.1） |
 | 权限 | 管理员 |
 | 磁盘 | 建议 C: 留 5 GB 以上（FOD 包 + 组件；装运行库 / 数据库再额外留空间） |
 
-> [!IMPORTANT]
-> **最低支持 Windows Server 2008 R2 SP1，不支持 2008 SP2 及更早。**
-> 2008 SP2 装不了 WMF 5.1（PowerShell 停在 3.0），也没有受支持的 .NET 4.x，因此不在支持范围。
+> [!WARNING]
+> **Windows Server 2019 以下版本尚未在真机验证。**
+> 目前只有 **Windows Server 2022 Core（build 20348.2700）** 做过完整实测；2008 R2 / 2012 / 2012 R2 / 2016 的兼容路径（`netsh` / 防火墙 COM / 计划任务 COM / `net user` / WMI 只读存储）已经实现，但没有验收，不保证功能可用。
 >
-> **2008 R2 要先补前置**：以管理员运行安装包里的 `Setup-LegacyPrereq.cmd`，它会装 .NET Framework 4.6.2 与 WMF 5.1；装完**必须重启**，之后再执行一键安装。
-> 2008 R2 上的功能差异：存储页为**只读**（缺少 Storage 模块）；网络配置 / 防火墙 / 计划任务 / 本地账户改走 `netsh` / 防火墙 COM / `net user` 兼容路径；依赖 App Compatibility FOD、WAC 与补全 DLL 的页面会自动隐藏。
+> 最低目标是 **2008 R2 SP1**：2008 SP2 装不了 WMF 5.1，不在支持范围。2008 R2 需先以管理员身份运行安装包里的 `Setup-LegacyPrereq.cmd` 补 .NET Framework 4.6.2 与 WMF 5.1 并重启（该脚本同样**未在真机验证**）。2008 R2 上存储页只读，依赖 FOD / WAC / 补全 DLL 的页面会自动隐藏。
 
 ## 方式一：命令行一行安装
 
