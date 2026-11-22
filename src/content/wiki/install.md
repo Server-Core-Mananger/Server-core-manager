@@ -9,10 +9,15 @@ order: 1
 
 | 项目 | 要求 |
 |---|---|
-| 系统 | Windows Server 2016 / 2019 / 2022 / 2025 **Core**（实测 2022 Core build 20348.2700） |
+| 系统 | **最低 Windows Server 2016 Core**；支持 2016 / 2019 / 2022 / 2025 Core（实测 2022 Core build 20348.2700） |
 | PowerShell | 5.1 或更高（系统自带即可，**不需要**先装 PowerShell 7） |
 | 权限 | 管理员 |
 | 磁盘 | 建议 C: 留 5 GB 以上（FOD 包 + 组件；装运行库 / 数据库再额外留空间） |
+
+> [!IMPORTANT]
+> **最低支持 Windows Server 2016 Core，不支持 2012 R2 及更早（含 2008 / 2008 R2）。**
+> 原因不是没测，而是这些系统缺前置条件：2008 SP2 装不了 WMF 5.1（PowerShell 停在 3.0），也没有受支持的 .NET 4.x；2012 R2 虽然能装 PowerShell 5.1，但 `Storage` / `NetSecurity` / `ScheduledTasks` 等模块与部分命令缺失或行为不同，工具没有为它们做降级路径。
+> 在 2016 上会自动进入「2019 以下」模式：隐藏依赖 App Compatibility FOD 与补全 DLL 的 4 个页面（FOD 从 2019 才有），保留系统管理类页面。
 
 ## 方式一：命令行一行安装
 
