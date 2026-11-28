@@ -22,7 +22,7 @@ draft: false
 | `TuiMonitor` | 进程与资源监控 |
 | `craftdock` | Minecraft 服务器管理器 |
 
-旧仓库地址由 GitHub 自动跳转到新仓库，Release、tag、issue 都没有丢。官网地址从 `orangeartc0915.github.io/Server-core-manager` 变为 <https://server-core-mananger.github.io/>，旧地址已停用。
+旧仓库地址由 GitHub 自动跳转到新仓库，Release、tag、issue 都没有丢。官网已迁到 <https://server-core-mananger.github.io/>，原项目站地址随之停用。
 
 ## 安装地址
 
