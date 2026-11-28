@@ -26,7 +26,7 @@ irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 |
 **GitHub**
 
 ```powershell
-irm https://raw.githubusercontent.com/OrangeArtc0915/Server-core-manager/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/main/install.ps1 | iex
 ```
 
 脚本里的下载顺序是 **GitHub Releases → Gitee Releases**，前一条不通、或拿到的不是真 zip，就自动换下一条（两条都只下发行包，不下载源码）。
@@ -71,4 +71,4 @@ irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 |
 
 ---
 
-作者 **mmm** ｜ QQ 群 **1034243331** ｜ [源码（GitHub）](https://github.com/OrangeArtc0915/Server-core-manager) ｜ [发布包（Gitee）](https://gitee.com/orangearc655743/server-core-manager/releases)
+作者 **mmm** ｜ QQ 群 **1034243331** ｜ [源码（GitHub）](https://github.com/Server-Core-Mananger/Server-core-manager) ｜ [发布包（Gitee）](https://gitee.com/orangearc655743/server-core-manager/releases)

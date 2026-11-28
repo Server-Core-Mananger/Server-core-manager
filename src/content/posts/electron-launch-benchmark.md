@@ -38,4 +38,4 @@ Server Core 没有 GPU 驱动，也没有完整的 DWM 合成。Chromium 的 GPU
 
 ---
 
-作者 **mmm** ｜ QQ 群 **1034243331** ｜ [源码（GitHub）](https://github.com/OrangeArtc0915/Server-core-manager) ｜ [发布包（Gitee）](https://gitee.com/orangearc655743/server-core-manager/releases)
+作者 **mmm** ｜ QQ 群 **1034243331** ｜ [源码（GitHub）](https://github.com/Server-Core-Mananger/Server-core-manager) ｜ [发布包（Gitee）](https://gitee.com/orangearc655743/server-core-manager/releases)

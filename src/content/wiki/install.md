@@ -33,7 +33,7 @@ irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 |
 **GitHub**
 
 ```powershell
-irm https://raw.githubusercontent.com/OrangeArtc0915/Server-core-manager/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/main/install.ps1 | iex
 ```
 
 脚本里的下载顺序是 **GitHub Releases → Gitee Releases**，前一条不通、或拿到的不是真 zip，就自动换下一条（两条都只下发行包，不下载源码）。
@@ -58,7 +58,7 @@ irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 |
 走 GitHub 线路时，只把最后一行换成：
 
 ```powershell
-irm https://raw.githubusercontent.com/OrangeArtc0915/Server-core-manager/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/main/install.ps1 | iex
 ```
 
 自建镜像 / 内网源见[国内源与离线使用](../sources/)。

@@ -27,10 +27,9 @@ import { remarkMermaid } from "./src/plugins/remark-mermaid.js";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
 // https://astro.build/config
 export default defineConfig({
-	// GitHub Pages 项目站点：站点在 https://orangeartc0915.github.io/Server-core-manager/
-	// base 必须与仓库名一致，否则构建产物的资源路径会全部指向根目录，线上 404。
-	site: "https://orangeartc0915.github.io",
-	base: "/Server-core-manager",
+	// GitHub Pages 组织根站：站点在 https://server-core-mananger.github.io/
+	site: "https://server-core-mananger.github.io",
+	base: "/",
 
 	trailingSlash: "always",
 	integrations: [

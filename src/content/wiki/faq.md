@@ -63,4 +63,4 @@ Get-ChildItem <工具目录> -Recurse *.ps1 | Unblock-File
 
 ## 还有问题
 
-到 [Issues](https://github.com/OrangeArtc0915/Server-core-manager/issues) 提，或加 QQ 群 **1034243331**。带上 `logs\` 里最新的日志会快很多。
+到 [Issues](https://github.com/Server-Core-Mananger/Server-core-manager/issues) 提，或加 QQ 群 **1034243331**。带上 `logs\` 里最新的日志会快很多。

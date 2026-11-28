@@ -67,4 +67,4 @@ sconfig 这条走一个批处理包装（`system32\servercoreshelllaunch.bat`）
 
 ---
 
-作者 **mmm** ｜ QQ 群 **1034243331** ｜ [源码（GitHub）](https://github.com/OrangeArtc0915/Server-core-manager) ｜ [发布包（Gitee）](https://gitee.com/orangearc655743/server-core-manager/releases)
+作者 **mmm** ｜ QQ 群 **1034243331** ｜ [源码（GitHub）](https://github.com/Server-Core-Mananger/Server-core-manager) ｜ [发布包（Gitee）](https://gitee.com/orangearc655743/server-core-manager/releases)

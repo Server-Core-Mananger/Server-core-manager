@@ -219,7 +219,7 @@ export const navBarConfig: NavBarConfig = {
 			children: [
 				{
 					name: "源码（GitHub）",
-					url: "https://github.com/OrangeArtc0915/Server-core-manager",
+					url: "https://github.com/Server-Core-Mananger/Server-core-manager",
 					external: true,
 					icon: "fa6-brands:github",
 				},
@@ -255,7 +255,7 @@ export const profileConfig: ProfileConfig = {
 			// Gitee 上只有安装脚本与发布包，没有源码，所以这里指到 GitHub
 			name: "GitHub（源码）",
 			icon: "fa6-brands:github",
-			url: "https://github.com/OrangeArtc0915/Server-core-manager",
+			url: "https://github.com/Server-Core-Mananger/Server-core-manager",
 		},
 		{
 			name: "Gitee（发布包）",
@@ -268,7 +268,7 @@ export const profileConfig: ProfileConfig = {
 export const licenseConfig: LicenseConfig = {
 	enable: true,
 	name: "GPL-3.0",
-	url: "https://github.com/OrangeArtc0915/Server-core-manager/blob/main/LICENSE",
+	url: "https://github.com/Server-Core-Mananger/Server-core-manager/blob/main/LICENSE",
 };
 
 export const expressiveCodeConfig: ExpressiveCodeConfig = {
@@ -287,7 +287,7 @@ export const commentConfig: CommentConfig = {
 
 export const announcementConfig: AnnouncementConfig = {
 	title: "v2.3 已发布", // 公告标题
-	content: "和 Windows Admin Center 分工：移除系统更新 / 网络 / 本地账户 / 服务 / 防火墙 / 存储 / 计划任务 / 事件日志 8 个重复页面，现在是 27 个页面、151 个功能动作。Gitee：irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 | iex ｜ GitHub：irm https://raw.githubusercontent.com/OrangeArtc0915/Server-core-manager/main/install.ps1 | iex", // 公告内容
+	content: "和 Windows Admin Center 分工：移除系统更新 / 网络 / 本地账户 / 服务 / 防火墙 / 存储 / 计划任务 / 事件日志 8 个重复页面，现在是 27 个页面、151 个功能动作。Gitee：irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 | iex ｜ GitHub：irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/main/install.ps1 | iex", // 公告内容
 	type: "info",
 	closable: true, // 允许用户关闭公告
 	link: {

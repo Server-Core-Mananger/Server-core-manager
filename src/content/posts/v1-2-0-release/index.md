@@ -22,7 +22,7 @@ irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 |
 GitHub 能直连时走这条：
 
 ```powershell
-irm https://raw.githubusercontent.com/OrangeArtc0915/Server-core-manager/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/main/install.ps1 | iex
 ```
 
 两条线路装的是同一个发布包，脚本内容也一致。新增 `SCM_MIRROR_GITEE` 环境变量，可以换成自建镜像。
@@ -46,4 +46,4 @@ Gitee 对**不存在的下载路径**返回的不是 404，而是 `200` + 一段
 
 ---
 
-作者 **mmm** ｜ QQ 群 **1034243331** ｜ [源码（GitHub）](https://github.com/OrangeArtc0915/Server-core-manager) ｜ [发布包（Gitee）](https://gitee.com/orangearc655743/server-core-manager/releases)
+作者 **mmm** ｜ QQ 群 **1034243331** ｜ [源码（GitHub）](https://github.com/Server-Core-Mananger/Server-core-manager) ｜ [发布包（Gitee）](https://gitee.com/orangearc655743/server-core-manager/releases)

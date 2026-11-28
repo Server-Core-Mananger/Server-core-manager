@@ -18,7 +18,7 @@ project: craftdock
 
 ## 下载
 
-到 [GitHub Releases](https://github.com/OrangeArtc0915/CraftDock/releases/latest) 下载最新版：
+到 [GitHub Releases](https://github.com/Server-Core-Mananger/craftdock/releases/latest) 下载最新版：
 
 - `craftdock-windows-amd64.zip` —— 完整包，解压即用（推荐）
 - `craftdock.exe` —— 只要主程序的话单独拿这个也可以

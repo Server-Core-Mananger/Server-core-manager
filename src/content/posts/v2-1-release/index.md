@@ -46,7 +46,7 @@ Server Core 上没有容器可用，所以没有照搬「拉镜像」那套，�
 ## 页面调整
 
 - 「程序档案」改名 **兼容档案**；新增 **SCM附属** 页：管理 scterm / scm-top / CraftDock 三套附属工具，GitHub / Gitee 双线路下载发行包
-- 「关于」页加了可点击的**官网**：<https://orangeartc0915.github.io/Server-core-manager/>
+- 「关于」页加了可点击的**官网**：<https://server-core-mananger.github.io/>
 - 内置 TUI 监控（`scm-top`）抽了一份独立版，可以脱离主程序单独运行
 
 ## 安装
@@ -62,7 +62,7 @@ irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 |
 **GitHub**
 
 ```powershell
-irm https://raw.githubusercontent.com/OrangeArtc0915/Server-core-manager/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/main/install.ps1 | iex
 ```
 
 重复执行安装等于升级，不会动已有的程序列表、日志与断点状态。
@@ -75,4 +75,4 @@ irm https://raw.githubusercontent.com/OrangeArtc0915/Server-core-manager/main/in
 
 ## 源码
 
-<https://github.com/OrangeArtc0915/Server-core-manager>
+<https://github.com/Server-Core-Mananger/Server-core-manager>

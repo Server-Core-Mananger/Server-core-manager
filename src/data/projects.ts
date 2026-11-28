@@ -37,7 +37,7 @@ export const projectsData: Project[] = [
 			"Windows Admin Center",
 		],
 		status: "completed",
-		sourceCode: "https://github.com/OrangeArtc0915/Server-core-manager",
+		sourceCode: "https://github.com/Server-Core-Mananger/Server-core-manager",
 		downloadUrl:
 			"https://gitee.com/orangearc655743/server-core-manager/releases",
 		startDate: "2026-09-01",
@@ -56,9 +56,9 @@ export const projectsData: Project[] = [
 		techStack: ["Node.js", "TypeScript", "blessed", "Node.js SEA"],
 		status: "completed",
 		sourceCode:
-			"https://github.com/OrangeArtc0915/Server-core-manager/tree/tool/craftdock",
+			"https://github.com/Server-Core-Mananger/craftdock",
 		downloadUrl:
-			"https://github.com/OrangeArtc0915/Server-core-manager/releases/tag/craftdock-v1.0.0",
+			"https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/craftdock-v1.0.0",
 		internalPage: "/projects/craftdock/",
 		startDate: "2026-10-01",
 		endDate: "2026-10-25",
@@ -75,9 +75,9 @@ export const projectsData: Project[] = [
 		techStack: ["Rust", "Win32 API", "ConPTY", "VT", "PowerShell"],
 		status: "in-progress",
 		sourceCode:
-			"https://github.com/OrangeArtc0915/Server-core-manager/tree/tool/scterm",
+			"https://github.com/Server-Core-Mananger/scterm",
 		downloadUrl:
-			"https://github.com/OrangeArtc0915/Server-core-manager/releases/tag/scterm-v0.1.0",
+			"https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/scterm-v0.1.0",
 		internalPage: "/projects/scterm/",
 		startDate: "2026-10-31",
 		featured: false,
@@ -93,9 +93,9 @@ export const projectsData: Project[] = [
 		techStack: ["PowerShell 5.1", "Get-Counter", "CIM"],
 		status: "completed",
 		sourceCode:
-			"https://github.com/OrangeArtc0915/Server-core-manager/tree/tool/tuimonitor",
+			"https://github.com/Server-Core-Mananger/TuiMonitor",
 		downloadUrl:
-			"https://github.com/OrangeArtc0915/Server-core-manager/releases/tag/scm-top-v0.1.0",
+			"https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/scm-top-v0.1.0",
 		internalPage: "/projects/scm-top/",
 		startDate: "2026-10-01",
 		endDate: "2026-11-01",
@@ -112,9 +112,9 @@ export const projectsData: Project[] = [
 		techStack: ["Rust", "Win32 API", "LSP", "DAP", "Boa JS"],
 		status: "completed",
 		sourceCode:
-			"https://github.com/OrangeArtc0915/Server-core-manager/tree/tool/textm",
+			"https://github.com/Server-Core-Mananger/Textm",
 		downloadUrl:
-			"https://github.com/OrangeArtc0915/Server-core-manager/releases/tag/textm-v2.0.0",
+			"https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/textm-v2.0.0",
 		internalPage: "/projects/textm/",
 		startDate: "2026-10-01",
 		endDate: "2026-11-21",

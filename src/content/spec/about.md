@@ -2,7 +2,7 @@
 
 Windows Server Core 没有桌面、没有 `explorer.exe`、没有 `dwm.exe`。这个工具把「补全图形环境 → 添加程序 → 启动并排障」做成一键操作，而且它自己也带图形界面 —— 装完就能用鼠标点，不用记命令。
 
-::github{repo="OrangeArtc0915/Server-core-manager"}
+::github{repo="Server-Core-Mananger/Server-core-manager"}
 
 ## 它解决什么问题
 
@@ -34,7 +34,7 @@ Server Core 里想跑一个带界面的程序，正常流程要跨好几个工�
 - **每次改动都在真机上验证**，界面自带 `-SelfTest` 与 `-LayoutDump` 诊断开关
 
 > [!IMPORTANT]
-> 本站所有数字与结论都来自真机实测，并且尽量附上复现方式。如果哪一条你复现不出来，那就是 Bug，欢迎到 [Issues](https://github.com/OrangeArtc0915/Server-core-manager/issues) 说。
+> 本站所有数字与结论都来自真机实测，并且尽量附上复现方式。如果哪一条你复现不出来，那就是 Bug，欢迎到 [Issues](https://github.com/Server-Core-Mananger/Server-core-manager/issues) 说。
 
 ## 做不到的事
 
@@ -54,9 +54,9 @@ Server Core 里想跑一个带界面的程序，正常流程要跨好几个工�
 一行安装（两条线路任选，装的是同一个发布包）：
 
 - **Gitee（国内推荐）**：`irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 | iex`
-- **GitHub**：`irm https://raw.githubusercontent.com/OrangeArtc0915/Server-core-manager/main/install.ps1 | iex`
+- **GitHub**：`irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/main/install.ps1 | iex`
 
-- 源码：[GitHub](https://github.com/OrangeArtc0915/Server-core-manager) ｜ **Gitee 上没有源码**，只放了安装脚本与发布包
+- 源码：[GitHub](https://github.com/Server-Core-Mananger/Server-core-manager) ｜ **Gitee 上没有源码**，只放了安装脚本与发布包
 - 国内下载（Gitee）：[发布包](https://gitee.com/orangearc655743/server-core-manager/releases) ｜ [安装脚本 install.ps1](https://gitee.com/orangearc655743/server-core-manager/blob/main/install.ps1)
 - 作者 **mmm** ｜ QQ 群 **1034243331**
 - 想支持这个项目 → [赞助作者](../support/)（完全自愿，不影响功能与修 Bug 的顺序）

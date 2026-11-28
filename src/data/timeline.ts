@@ -146,7 +146,7 @@ export const timelineData: TimelineItem[] = [
 		links: [
 			{
 				name: "发布说明",
-				url: "https://github.com/OrangeArtc0915/Server-core-manager/blob/main/RELEASE_NOTES.md",
+				url: "https://github.com/Server-Core-Mananger/Server-core-manager/blob/main/RELEASE_NOTES.md",
 				type: "project",
 			},
 			{
@@ -206,7 +206,7 @@ export const timelineData: TimelineItem[] = [
 			},
 			{
 				name: "发布说明",
-				url: "https://github.com/OrangeArtc0915/Server-core-manager/blob/main/RELEASE_NOTES.md",
+				url: "https://github.com/Server-Core-Mananger/Server-core-manager/blob/main/RELEASE_NOTES.md",
 				type: "project",
 			},
 		],
@@ -231,7 +231,7 @@ export const timelineData: TimelineItem[] = [
 		links: [
 			{
 				name: "源码仓库",
-				url: "https://github.com/OrangeArtc0915/Server-core-manager",
+				url: "https://github.com/Server-Core-Mananger/Server-core-manager",
 				type: "project",
 			},
 		],

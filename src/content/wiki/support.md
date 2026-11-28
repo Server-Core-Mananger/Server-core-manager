@@ -21,7 +21,7 @@ order: 1
 
 其实这些比赞助更有用：
 
-- 把使用体验、踩到的坑写进 [Issues](https://github.com/OrangeArtc0915/Server-core-manager/issues)
+- 把使用体验、踩到的坑写进 [Issues](https://github.com/Server-Core-Mananger/Server-core-manager/issues)
 - 提交你验证过的机型与程序档案（`lib/catalog.json`）—— 档案里每条都带实测证据，多一台机器验证就多一份可信度
 - 告诉身边同样在折腾 Server Core 的人
 

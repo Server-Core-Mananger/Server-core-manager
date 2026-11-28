@@ -1,12 +1,12 @@
 name: Deploy site to GitHub Pages
 
-# 站点源码就在本仓库的 WEB 分支上，推 WEB 即触发构建与发布。
+# 站点源码就在本仓库的 main 分支上，推 main 即触发构建与发布。
 # 产物通过官方的 Pages Actions 走 artifact 发布，不入库（所以 dist/ 一直在 .gitignore 里）。
 # 注意：仓库 Settings → Pages → Build and deployment → Source 必须选 "GitHub Actions"。
 
 on:
   push:
-    branches: [WEB]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

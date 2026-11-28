@@ -62,7 +62,7 @@ irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 |
 **GitHub**
 
 ```powershell
-irm https://raw.githubusercontent.com/OrangeArtc0915/Server-core-manager/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/main/install.ps1 | iex
 ```
 
 发布包旁带 `ServerCoreManager.zip.sha256`，`install.ps1` 会自动取侧车校验；哈希不一致会中止且不解压。
