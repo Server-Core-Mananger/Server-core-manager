@@ -38,7 +38,17 @@ irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/m
 
 脚本里的下载顺序是 **GitHub Releases → Gitee Releases**，前一条不通、或拿到的不是真 zip，就自动换下一条（两条都只下发行包，不下载源码）。
 
-脚本会依次做四件事：下载发布包 → 解压到 `C:\Program Files\ServerCoreManager` → 解除「来自 Internet」的文件锁定 → 安装 `scm` 一行命令。
+脚本会依次做五件事：下载发布包 → 解压到 `C:\Program Files\ServerCoreManager` → 解除「来自 Internet」的文件锁定 → **询问服务器版本档位** → 安装 `scm` 一行命令。
+
+版本选择对应关系：
+
+| 选项 | 档位 | 行为 |
+|---|---|---|
+| 1 | `modern` | 2019 及以上：保留 FOD / WAC 页面，隐藏 8 个重复系统页 |
+| 2 | `legacy` | 2012 R2 / 2016：隐藏 FOD / WAC 相关页面 |
+| 3 | `old` | 2008 R2：存储写操作设为只读 |
+
+按当前 build 给默认值（`≥17763` 选 1，`≤7601` 选 3，其余选 2），回车即用；升级时沿用上次选择，不再询问。结果写入 `state\ui-settings.json`，首次启动不会重复向导。
 
 装完之后，**在任意目录输入 `scm` 回车**就能打开图形界面（首次会像 `sconfig` 一样弹一次提权确认）。
 
@@ -52,6 +62,7 @@ irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/m
 ```powershell
 $env:SCM_DEST = 'D:\SCM'      # 改安装目录（默认 C:\Program Files\ServerCoreManager）
 $env:SCM_NO_COMMAND = '1'     # 不安装 scm 命令
+$env:SCM_TIER = 'auto'        # 版本档位 auto / modern / legacy / old，设置后跳过交互
 irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 | iex
 ```
 

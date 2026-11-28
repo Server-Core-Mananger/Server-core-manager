@@ -293,14 +293,14 @@ export const commentConfig: CommentConfig = {
 };
 
 export const announcementConfig: AnnouncementConfig = {
-	title: "v2.5 已发布", // 公告标题
-	content: "项目已迁到组织 Server-Core-Mananger：主项目、官网与四个子项目各自独立成仓，安装与自更新地址全部切换，36 个页面。Gitee：irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 | iex ｜ GitHub：irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/main/install.ps1 | iex", // 公告内容
+	title: "v2.6 已发布", // 公告标题
+	content: "安装器现在会询问服务器版本：2019 及以上 / 2012 R2–2016 / 2008 R2，按 build 给默认值，升级沿用上次选择；新增 -Tier 与 SCM_TIER。Gitee：irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 | iex ｜ GitHub：irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/main/install.ps1 | iex", // 公告内容
 	type: "info",
 	closable: true, // 允许用户关闭公告
 	link: {
 		enable: true, // 启用链接
 		text: "看更新了什么", // 链接文本
-		url: "/posts/v2-5-release/", // 链接 URL
+		url: "/posts/v2-6-release/", // 链接 URL
 		external: false, // 内部链接
 	},
 };
