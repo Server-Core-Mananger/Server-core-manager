@@ -278,22 +278,29 @@ export const expressiveCodeConfig: ExpressiveCodeConfig = {
 };
 
 export const commentConfig: CommentConfig = {
-	enable: false, // 启用评论功能。当设置为 false 时，评论组件将不会显示在文章区域。
-	twikoo: {
-		envId: "https://twikoo.vercel.app",
-		lang: "en", // 设置 Twikoo 评论系统语言为英文
+	enable: true, // 启用评论功能。当设置为 false 时，评论组件将不会显示在文章区域。
+	giscus: {
+		repo: "Server-Core-Mananger/server-core-mananger.github.io",
+		repoId: "R_kgDOV_SSGA",
+		category: "Announcements",
+		categoryId: "DIC_kwDOV_SSGM4DMLXF",
+		mapping: "pathname",
+		strict: false,
+		reactionsEnabled: true,
+		inputPosition: "top",
+		lang: "zh-CN",
 	},
 };
 
 export const announcementConfig: AnnouncementConfig = {
-	title: "v2.3 已发布", // 公告标题
-	content: "和 Windows Admin Center 分工：移除系统更新 / 网络 / 本地账户 / 服务 / 防火墙 / 存储 / 计划任务 / 事件日志 8 个重复页面，现在是 27 个页面、151 个功能动作。Gitee：irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 | iex ｜ GitHub：irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/main/install.ps1 | iex", // 公告内容
+	title: "v2.5 已发布", // 公告标题
+	content: "项目已迁到组织 Server-Core-Mananger：主项目、官网与四个子项目各自独立成仓，安装与自更新地址全部切换，36 个页面。Gitee：irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 | iex ｜ GitHub：irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/main/install.ps1 | iex", // 公告内容
 	type: "info",
 	closable: true, // 允许用户关闭公告
 	link: {
 		enable: true, // 启用链接
 		text: "看更新了什么", // 链接文本
-		url: "/posts/v2-3-release/", // 链接 URL
+		url: "/posts/v2-5-release/", // 链接 URL
 		external: false, // 内部链接
 	},
 };

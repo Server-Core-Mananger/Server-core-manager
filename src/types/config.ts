@@ -173,6 +173,19 @@ export type LicenseConfig = {
 export type CommentConfig = {
 	enable: boolean; // 是否启用评论功能
 	twikoo?: TwikooConfig;
+	giscus?: GiscusConfig;
+};
+
+type GiscusConfig = {
+	repo: string; // owner/repo
+	repoId: string;
+	category: string;
+	categoryId: string;
+	mapping?: string;
+	strict?: boolean;
+	reactionsEnabled?: boolean;
+	inputPosition?: "top" | "bottom";
+	lang?: string;
 };
 
 type TwikooConfig = {

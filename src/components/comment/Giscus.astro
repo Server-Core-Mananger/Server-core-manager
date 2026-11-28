@@ -1,0 +1,25 @@
+---
+import { commentConfig } from "@/config";
+
+const giscus = commentConfig.giscus!;
+---
+<div class="mt-4">
+  <script
+    is:inline
+    src="https://giscus.app/client.js"
+    data-repo={giscus.repo}
+    data-repo-id={giscus.repoId}
+    data-category={giscus.category}
+    data-category-id={giscus.categoryId}
+    data-mapping={giscus.mapping ?? "pathname"}
+    data-strict={giscus.strict ? "1" : "0"}
+    data-reactions-enabled={giscus.reactionsEnabled === false ? "0" : "1"}
+    data-emit-metadata="0"
+    data-input-position={giscus.inputPosition ?? "top"}
+    data-theme="preferred_color_scheme"
+    data-lang={giscus.lang ?? "zh-CN"}
+    data-loading="lazy"
+    crossorigin="anonymous"
+    async
+  ></script>
+</div>
