@@ -62,4 +62,4 @@ scm
 
 ## 还是不行
 
-带着 `logs\` 里最新的那份日志去提 [Issue](https://github.com/Server-Core-Mananger/Server-core-manager/issues)，或者加 QQ 群 **1034243331**。
+带着 `logs\` 里最新的那份日志去提 [Issue](https://github.com/Server-Core-Mananger/Server-core-manager/issues)，或者加 QQ 群 **1131093424**。

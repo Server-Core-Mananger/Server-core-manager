@@ -1,4 +1,4 @@
-友链还在整理中。如果你想交换友链，欢迎到 [Issues](https://github.com/Server-Core-Mananger/Server-core-manager/issues) 留言，或者加 QQ 群 **1034243331**。
+友链还在整理中。如果你想交换友链，欢迎到 [Issues](https://github.com/Server-Core-Mananger/Server-core-manager/issues) 留言，或者加 QQ 群 **1131093424**。
 
 下面列的是这个项目真正用到、也真心推荐的开源项目：
 

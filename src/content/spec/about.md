@@ -58,7 +58,7 @@ Server Core 里想跑一个带界面的程序，正常流程要跨好几个工�
 
 - 源码：[GitHub](https://github.com/Server-Core-Mananger/Server-core-manager) ｜ **Gitee 上没有源码**，只放了安装脚本与发布包
 - 国内下载（Gitee）：[发布包](https://gitee.com/orangearc655743/server-core-manager/releases) ｜ [安装脚本 install.ps1](https://gitee.com/orangearc655743/server-core-manager/blob/main/install.ps1)
-- 作者 **mmm** ｜ QQ 群 **1034243331**
+- 作者 **mmm** ｜ QQ 群 **1131093424**
 - 想支持这个项目 → [赞助作者](../support/)（完全自愿，不影响功能与修 Bug 的顺序）
 - 许可证 **GPL-3.0**
 

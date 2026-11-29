@@ -46,4 +46,4 @@ Gitee 对**不存在的下载路径**返回的不是 404，而是 `200` + 一段
 
 ---
 
-作者 **mmm** ｜ QQ 群 **1034243331** ｜ [源码（GitHub）](https://github.com/Server-Core-Mananger/Server-core-manager) ｜ [发布包（Gitee）](https://gitee.com/orangearc655743/server-core-manager/releases)
+作者 **mmm** ｜ QQ 群 **1131093424** ｜ [源码（GitHub）](https://github.com/Server-Core-Mananger/Server-core-manager) ｜ [发布包（Gitee）](https://gitee.com/orangearc655743/server-core-manager/releases)
