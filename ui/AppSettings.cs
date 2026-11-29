@@ -26,6 +26,12 @@ namespace ScmUi
         public static string Tier = Auto;
         public static bool HideWacDuplicates = true;
         public static bool HideUnsupported = true;
+        // 老版本工具箱：2019 以下默认显示（老系统功能少，需要它补），2019+ 默认隐藏。
+        // auto = 跟随版本；on / off = 用户在设置里显式改过。
+        public const string LegacyAuto = "auto";
+        public const string LegacyOn = "on";
+        public const string LegacyOff = "off";
+        public static string LegacyToolsMode = LegacyAuto;
         public static bool FirstRunDone;
         public static int DetectedBuild;
         public static string DetectedName = "";
@@ -73,6 +79,18 @@ namespace ScmUi
                 if (Tier == Old) return true;
                 if (Tier == Modern || Tier == Legacy) return false;
                 return DetectedBuild > 0 && DetectedBuild <= OldBuild;
+            }
+        }
+
+        // 老版本工具箱是否出现在侧栏与动作台：
+        // 2019 以下默认显示，2019+ 默认隐藏；设置里可强制开 / 关。
+        public static bool ShowLegacyTools
+        {
+            get
+            {
+                if (LegacyToolsMode == LegacyOn) return true;
+                if (LegacyToolsMode == LegacyOff) return false;
+                return !IsModern;
             }
         }
 
@@ -138,6 +156,7 @@ namespace ScmUi
             Tier = Auto;
             HideWacDuplicates = true;
             HideUnsupported = true;
+            LegacyToolsMode = LegacyAuto;
             FirstRunDone = false;
             UpdateCheckOnStartup = true;
             UpdateSource = "auto";
@@ -160,6 +179,16 @@ namespace ScmUi
                             HideWacDuplicates = Convert.ToBoolean(v);
                         if (map.TryGetValue("HideUnsupported", out v) && v != null)
                             HideUnsupported = Convert.ToBoolean(v);
+                        if (map.TryGetValue("LegacyToolsMode", out v) && v != null)
+                        {
+                            string m = Convert.ToString(v);
+                            if (m == LegacyOn || m == LegacyOff || m == LegacyAuto) LegacyToolsMode = m;
+                        }
+                        else if (map.TryGetValue("ShowLegacyTools", out v) && v != null)
+                        {
+                            // 兼容早期只写布尔值的设置文件
+                            LegacyToolsMode = Convert.ToBoolean(v) ? LegacyOn : LegacyOff;
+                        }
                         if (map.TryGetValue("FirstRunDone", out v) && v != null)
                             FirstRunDone = Convert.ToBoolean(v);
                         if (map.TryGetValue("UpdateCheckOnStartup", out v) && v != null)
@@ -187,6 +216,8 @@ namespace ScmUi
                     { "VersionTier", Tier },
                     { "HideWacDuplicates", HideWacDuplicates },
                     { "HideUnsupported", HideUnsupported },
+                    { "LegacyToolsMode", LegacyToolsMode },
+                    { "ShowLegacyTools", ShowLegacyTools },
                     { "FirstRunDone", FirstRunDone },
                     { "UpdateCheckOnStartup", UpdateCheckOnStartup },
                     { "UpdateSource", UpdateSource },
@@ -204,6 +235,8 @@ namespace ScmUi
         public static bool IsPageVisible(string key)
         {
             if (string.IsNullOrEmpty(key)) return false;
+            // 老版本工具箱：不看系统版本，只看设置里的开关
+            if (key == "legacy") return ShowLegacyTools;
             if (HideWacDuplicates && IsModern && WacPages.Contains(key)) return false;
             if (HideUnsupported && !IsModern && LegacyPages.Contains(key)) return false;
             return true;

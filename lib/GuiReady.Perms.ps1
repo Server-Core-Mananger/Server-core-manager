@@ -1,26 +1,5 @@
 ﻿# SMB 共享权限与 NTFS ACL。
-
-function Get-GuiReadySmbShares {
-    $rows = @()
-    try {
-        foreach ($s in @(Get-SmbShare -ErrorAction Stop)) {
-            $access = @()
-            try { $access = @(Get-SmbShareAccess -Name $s.Name -ErrorAction Stop) } catch { }
-            if ($access.Count -eq 0) {
-                $rows += [pscustomobject]@{ Share = [string]$s.Name; Path = [string]$s.Path; Account = ''; Access = ''; Type = ''; Description = [string]$s.Description }
-            } else {
-                foreach ($a in $access) {
-                    $rows += [pscustomobject]@{
-                        Share = [string]$s.Name; Path = [string]$s.Path
-                        Account = [string]$a.AccountName; Access = [string]$a.AccessRight
-                        Type = [string]$a.AccessControlType; Description = [string]$s.Description
-                    }
-                }
-            }
-        }
-    } catch { Write-Log ('读取 SMB 共享失败：' + $_.Exception.Message) 'WARN' }
-    return @($rows)
-}
+# 共享清单统一由 Common 的 Get-GuiReadySmbShares 提供。
 
 function Set-GuiReadySmbShareAccess {
     param([Parameter(Mandatory = $true)][string]$Name,

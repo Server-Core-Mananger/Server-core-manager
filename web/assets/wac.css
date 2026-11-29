@@ -1,0 +1,606 @@
+/* ============================================================
+   SCM 网页面板 · Windows Admin Center 风格
+   - 顶部白色 48px 命令栏，左侧 260px 白色工具导航
+   - 浅灰内容底 #faf9f8，白色卡片 1px #edebe9，4px 圆角
+   - 蓝色主色 #0078d4，Segoe UI 13px
+   仅覆盖 Pode.Web（Bootstrap）默认样式，不改模板。
+   ============================================================ */
+
+:root {
+    --wac-blue: #0078d4;
+    --wac-blue-hover: #106ebe;
+    --wac-bg: #faf9f8;
+    --wac-card: #ffffff;
+    --wac-line: #edebe9;
+    --wac-line-strong: #e1dfdd;
+    --wac-text: #201f1e;
+    --wac-sub: #605e5c;
+    --wac-hover: #f3f2f1;
+    --wac-radius: 4px;
+}
+
+html, body {
+    background: var(--wac-bg) !important;
+    color: var(--wac-text) !important;
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif !important;
+    font-size: 13px !important;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------- 顶部栏 ---------------- */
+.navbar.fixed-top {
+    height: 48px !important;
+    min-height: 48px !important;
+    background: #ffffff !important;
+    border-bottom: 1px solid var(--wac-line) !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    z-index: 1030;
+}
+
+.navbar-brand {
+    width: 260px !important;
+    height: 48px;
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--wac-text) !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.1px;
+}
+
+.navbar-brand img {
+    width: 24px !important;
+    height: 24px !important;
+}
+
+#menu-toggle {
+    color: var(--wac-text) !important;
+    background: transparent !important;
+    border: 0 !important;
+    height: 48px;
+    width: 44px;
+    display: none;
+}
+
+/* 顶部导航条（Pode.Web 自带）在 WAC 布局里不需要 */
+#pode-nav-items { display: none !important; }
+#pode-nav-social { display: none !important; }
+
+/* ---------------- 侧栏 ---------------- */
+/* nav#sidebarMenu 的特异性高于 .sidebar，这里必须同级别选择器才压得住默认主题 */
+nav#sidebarMenu,
+.sidebar {
+    width: 260px !important;
+    max-width: 260px !important;
+    flex: 0 0 260px !important;
+    background-color: #ffffff !important;
+    background: #ffffff !important;
+    border-right: 1px solid var(--wac-line) !important;
+    box-shadow: none !important;
+    padding: 48px 0 0 !important;
+}
+
+.sidebar-sticky {
+    height: calc(100vh - 48px);
+    padding: 10px 8px 24px !important;
+    overflow-y: auto;
+}
+
+/* 过滤框、Pode 标识都不要 */
+#sidebarMenu .input-group,
+#sidebarMenu .powered-by { display: none !important; }
+
+#sidebar-list { padding: 0 !important; margin: 0 !important; }
+
+#sidebar-list .nav-item { margin: 1px 0; }
+
+.sidebar .nav-link {
+    color: #323130 !important;
+    font-weight: 400 !important;
+    font-size: 13px !important;
+    border-radius: var(--wac-radius);
+    padding: 0 !important;
+    margin: 0 2px;
+}
+
+.sidebar .nav-link div {
+    padding: 7px 10px !important;
+    display: flex;
+    align-items: center;
+    border-radius: var(--wac-radius);
+}
+
+.sidebar .nav-link .mdi {
+    font-size: 18px !important;
+    width: 22px;
+    text-align: center;
+    color: var(--wac-sub);
+}
+
+.sidebar .nav-link.active {
+    color: var(--wac-text) !important;
+    background: var(--wac-hover) !important;
+    font-weight: 600 !important;
+    box-shadow: inset 3px 0 0 var(--wac-blue);
+}
+
+.sidebar .nav-link.active .mdi { color: var(--wac-blue) !important; }
+
+.nav-item.nav-page-item a.nav-link:hover > div {
+    background: var(--wac-hover) !important;
+    border-radius: var(--wac-radius) !important;
+    width: auto !important;
+    padding-right: 10px !important;
+}
+
+/* 隐藏 Pode.Web 自带的 Home 项：首页固定走 /pages/Overview */
+#sidebar-list > li.nav-page-item:first-child,
+#sidebar-list li.nav-page-item:has(> a[href='/']) { display: none !important; }
+
+/* ---------------- 内容区 ---------------- */
+.container-fluid { padding: 0 !important; }
+.container-fluid > .row { margin: 0 !important; }
+
+main[role="main"] {
+    margin-left: 260px !important;
+    width: calc(100% - 260px) !important;
+    max-width: calc(100% - 260px) !important;
+    flex: 0 0 auto !important;
+    box-sizing: border-box;
+    padding: 0 24px 40px !important;
+    background: var(--wac-bg);
+}
+
+#pode-page-title {
+    border-bottom: 1px solid var(--wac-line) !important;
+    padding: 18px 0 12px !important;
+    margin-bottom: 16px !important;
+}
+
+#pode-page-title h1 {
+    font-size: 20px !important;
+    font-weight: 600 !important;
+    color: var(--wac-text) !important;
+    margin: 0 !important;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#pode-page-title .pode-page-title-icon {
+    color: var(--wac-blue);
+    font-size: 24px !important;
+}
+
+.pode-page-help { color: var(--wac-sub); }
+
+/* ---------------- 卡片 ---------------- */
+.card {
+    background: var(--wac-card) !important;
+    border: 1px solid var(--wac-line) !important;
+    border-radius: var(--wac-radius) !important;
+    box-shadow: 0 1.6px 3.6px rgba(0, 0, 0, .06) !important;
+    margin-bottom: 16px !important;
+}
+
+.card-header {
+    background: #ffffff !important;
+    border-bottom: 1px solid var(--wac-line) !important;
+    padding: 12px 16px !important;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+}
+
+.card-header h5,
+.card-header .h5 {
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    color: var(--wac-text) !important;
+    margin: 0 !important;
+}
+
+.card-body { padding: 16px !important; }
+.card-text { color: var(--wac-sub) !important; font-size: 12.5px; }
+
+/* ---------------- 表单 ---------------- */
+.form-group { margin-bottom: 12px !important; }
+
+.form-control,
+.custom-select,
+select.form-control {
+    height: 32px !important;
+    padding: 4px 8px !important;
+    font-size: 13px !important;
+    color: var(--wac-text) !important;
+    background: #ffffff !important;
+    border: 1px solid #8a8886 !important;
+    border-radius: 2px !important;
+}
+
+textarea.form-control { height: auto !important; }
+
+.form-control:focus {
+    border-color: var(--wac-blue) !important;
+    box-shadow: 0 0 0 1px var(--wac-blue) !important;
+}
+
+label,
+.col-form-label {
+    font-size: 12.5px !important;
+    color: var(--wac-text) !important;
+    font-weight: 400 !important;
+    padding-top: 4px !important;
+}
+
+/* ---------------- 按钮 ---------------- */
+.btn {
+    height: 32px;
+    padding: 0 14px !important;
+    font-size: 13px !important;
+    border-radius: 2px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: none !important;
+}
+
+.btn-primary,
+.btn-success {
+    background: var(--wac-blue) !important;
+    border-color: var(--wac-blue) !important;
+    color: #ffffff !important;
+}
+
+.btn-primary:hover,
+.btn-success:hover {
+    background: var(--wac-blue-hover) !important;
+    border-color: var(--wac-blue-hover) !important;
+}
+
+.btn-secondary,
+.btn-outline-secondary {
+    background: #ffffff !important;
+    border: 1px solid #8a8886 !important;
+    color: var(--wac-text) !important;
+}
+
+.btn-secondary:hover,
+.btn-outline-secondary:hover {
+    background: var(--wac-hover) !important;
+    color: var(--wac-text) !important;
+}
+
+.btn-danger { background: #d13438 !important; border-color: #d13438 !important; }
+
+.btn-icon-only {
+    background: transparent !important;
+    color: var(--wac-sub) !important;
+    border: 0 !important;
+}
+
+.btn-icon-only:hover { background: var(--wac-hover) !important; }
+
+/* ---------------- 表格 ---------------- */
+.table {
+    font-size: 13px !important;
+    color: var(--wac-text) !important;
+    margin-bottom: 0 !important;
+}
+
+.table thead th {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: var(--wac-sub) !important;
+    background: #ffffff !important;
+    border-bottom: 1px solid var(--wac-line-strong) !important;
+    border-top: 0 !important;
+    padding: 8px 12px !important;
+    white-space: nowrap;
+}
+
+.table td {
+    padding: 8px 12px !important;
+    border-top: 1px solid var(--wac-line) !important;
+    vertical-align: middle;
+    color: var(--wac-text) !important;
+    background: #ffffff !important;
+}
+
+.table-striped tbody tr:nth-of-type(odd) td { background: #fcfcfb !important; }
+.table-hover tbody tr:hover td { background: var(--wac-hover) !important; }
+
+/* 表格工具条（分页、过滤） */
+.pode-table { margin-bottom: 0 !important; }
+.pode-table-toolbar,
+.table-toolbar { padding: 8px 4px !important; }
+
+/* ---------------- 面包屑 ---------------- */
+.breadcrumb {
+    background: transparent !important;
+    padding: 0 0 10px !important;
+    margin: 0 !important;
+    font-size: 12px !important;
+}
+
+.breadcrumb-item + .breadcrumb-item::before { color: var(--wac-sub); }
+.breadcrumb a { color: var(--wac-blue) !important; text-decoration: none; }
+.breadcrumb-item.active { color: var(--wac-sub) !important; }
+
+/* ---------------- 代码块 / 终端 ---------------- */
+pre, code, .pode-code-block {
+    font-family: "Cascadia Mono", Consolas, "Courier New", monospace !important;
+    font-size: 12.5px !important;
+}
+
+pre {
+    background: #f8f8f8 !important;
+    border: 1px solid var(--wac-line) !important;
+    border-radius: var(--wac-radius) !important;
+    color: #201f1e !important;
+    padding: 12px !important;
+}
+
+/* ---------------- 文件浏览器 ---------------- */
+.wac-crumbs {
+    font-size: 12.5px;
+    color: var(--wac-sub);
+    margin: 0 0 10px;
+    word-break: break-all;
+}
+
+.wac-crumbs a { color: var(--wac-blue); text-decoration: none; }
+.wac-crumbs a:hover { text-decoration: underline; }
+.wac-crumbs .sep { margin: 0 6px; color: #c8c6c4; }
+
+.wac-drives {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.wac-drive {
+    padding: 4px 10px;
+    border: 1px solid var(--wac-line-strong);
+    border-radius: 2px;
+    background: #ffffff;
+    color: var(--wac-text);
+    text-decoration: none !important;
+    font-size: 12px;
+}
+
+.wac-drive:hover { border-color: var(--wac-blue); color: var(--wac-blue); }
+.wac-drive.active { border-color: var(--wac-blue); background: #e5f1fb; color: var(--wac-text); }
+
+.wac-filebar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 0 14px;
+    border-bottom: 1px solid var(--wac-line);
+    margin-bottom: 4px;
+}
+
+.wac-filebar form { display: flex; gap: 6px; margin: 0; align-items: center; }
+.wac-filebar .form-control { width: 150px; }
+.wac-filebar .form-control[type="file"] { width: 210px; height: 32px; padding: 3px 6px; }
+.wac-filebar .btn { white-space: nowrap; }
+.wac-filebar .wac-selname { font-size: 12px; color: var(--wac-sub); margin-left: 4px; }
+
+table.wac-files tbody tr { cursor: default; }
+table.wac-files tbody tr.wac-selected td { background: #e5f1fb !important; }
+table.wac-files tbody tr:hover td { background: var(--wac-hover) !important; }
+table.wac-files tbody tr.wac-selected:hover td { background: #e5f1fb !important; }
+
+.wac-ic { width: 28px; text-align: center; }
+.wac-ic .mdi { font-size: 18px; color: var(--wac-blue); }
+.wac-ic .mdi-file-outline { color: var(--wac-sub); }
+
+.wac-editor textarea {
+    width: 100%;
+    min-height: 280px;
+    font-family: "Cascadia Mono", Consolas, "Courier New", monospace !important;
+    font-size: 12.5px !important;
+    line-height: 1.55;
+    white-space: pre;
+    overflow-wrap: normal;
+    overflow-x: auto;
+}
+
+.wac-check { width: 32px; text-align: center; }
+.wac-check input { width: 15px; height: 15px; cursor: pointer; }
+
+/* 表格筛选与行选择（WAC：先选行，再点命令条） */
+.wac-tablewrap { margin-top: 4px; }
+.wac-tablewrap .wac-filter { width: 240px; margin: 0 0 8px; }
+table tbody tr[data-wac-arg] { cursor: pointer; }
+table tbody tr[data-wac-arg]:hover td { background: var(--wac-hover) !important; }
+table tbody tr.wac-selected td { background: #e5f1fb !important; }
+table tbody tr.wac-selected:hover td { background: #e5f1fb !important; }
+.btn[disabled] { opacity: .45; pointer-events: none; }
+
+.wac-filebar .form-control[name="q"] { width: 200px; }
+
+.wac-msg {
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    border-radius: 2px;
+    font-size: 12.5px;
+}
+
+.wac-msg.err {
+    background: #fde7e9;
+    color: #a4262c;
+    border: 1px solid #f3c0c2;
+}
+
+.wac-msg.ok {
+    background: #dff6dd;
+    color: #107c10;
+    border: 1px solid #b7e1b5;
+}
+
+/* 服务 / 进程状态（.table td 有 !important，这里必须同级别选择器） */
+.table td.wac-st-run,
+table tbody td.wac-st-run { color: #107c10 !important; font-weight: 600; }
+.table td.wac-st-stop,
+table tbody td.wac-st-stop { color: #797775 !important; }
+
+/* PowerShell 页像 WAC 一样用深色控制台 */
+.card pre {
+    background: #0c0c0c !important;
+    border-color: #0c0c0c !important;
+    color: #d4d4d4 !important;
+}
+
+.card pre code { color: #d4d4d4 !important; }
+
+/* ---------------- WAC 命令条：卡片里的表单排成一行 ---------------- */
+.card-body > form.pode-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: flex-end;
+}
+
+.card-body > form.pode-form .form-group {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    margin: 0 !important;
+    min-width: 150px;
+}
+
+.card-body > form.pode-form .form-group > label,
+.card-body > form.pode-form .form-group .col-form-label {
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 12px !important;
+    color: var(--wac-sub) !important;
+    text-align: left !important;
+    /* Bootstrap 的 col-sm-2 会把它压成 16% 宽，中文标签会被折成竖排 */
+    width: auto !important;
+    max-width: none !important;
+    flex: 0 0 auto !important;
+    white-space: nowrap;
+    line-height: 18px;
+}
+
+.card-body > form.pode-form .form-group > div {
+    padding: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    flex: 1 1 auto !important;
+}
+
+.card-body > form.pode-form .form-control { width: 220px; }
+.card-body > form.pode-form .btn { margin-left: 0 !important; }
+
+/* ---------------- WAC 概览：工具磁贴 ---------------- */
+.wac-tools {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+}
+
+.wac-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 14px;
+    min-height: 104px;
+    padding: 16px;
+    background: #ffffff;
+    border: 1px solid var(--wac-line);
+    border-radius: var(--wac-radius);
+    color: var(--wac-text) !important;
+    text-decoration: none !important;
+    transition: border-color .12s ease, box-shadow .12s ease;
+}
+
+.wac-tile:hover {
+    border-color: var(--wac-blue);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+    color: var(--wac-text) !important;
+}
+
+.wac-tile .mdi {
+    font-size: 28px !important;
+    color: var(--wac-blue);
+}
+
+.wac-tile .wac-tile-name {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.wac-tile .wac-tile-sub {
+    font-size: 11.5px;
+    color: var(--wac-sub);
+    margin-top: -8px;
+}
+
+/* ---------------- WAC 概览：Essentials ---------------- */
+.wac-essentials {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+}
+
+.wac-essential-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--wac-line);
+    font-size: 13px;
+}
+
+.wac-essential-row:last-child { border-bottom: 0; }
+.wac-essential-row .k { color: var(--wac-sub); white-space: nowrap; }
+.wac-essential-row .v { color: var(--wac-text); text-align: right; word-break: break-all; }
+
+.wac-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #107c10;
+}
+
+.wac-status::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #107c10;
+    display: inline-block;
+}
+
+.wac-status.warn { color: #797775; }
+.wac-status.warn::before { background: #ffb900; }
+
+/* 让内容在小屏也别被侧栏挤坏 */
+@media (max-width: 991.98px) {
+    .sidebar { transform: translateX(-100%); transition: transform .15s ease; }
+    .sidebar.show { transform: translateX(0); }
+    main[role="main"] {
+        margin-left: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 16px 32px !important;
+    }
+    #menu-toggle { display: inline-flex; }
+    .navbar-brand { width: auto !important; }
+    #pode-page-title { margin-top: 12px; }
+}

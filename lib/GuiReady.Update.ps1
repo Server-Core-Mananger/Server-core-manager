@@ -51,41 +51,68 @@ function Set-GuiReadyUpdateAuto {
 }
 
 function Get-GuiReadyPendingUpdate {
+    # TimeoutMin 是硬超时。Windows Update 的 COM 搜索在 WSUS 不可达/网络异常时会卡住
+    # 十几分钟甚至更久，所以放到子进程里搜，超时就停掉，网页和 CLI 都能及时返回。
     param([int]$TimeoutMin = 8)
+    if ($TimeoutMin -le 0) { $TimeoutMin = 8 }
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+
+    $job = Start-Job -ScriptBlock {
+        $list = @()
+        $err = ''
+        try {
+            $session = New-Object -ComObject Microsoft.Update.Session
+            $searcher = $session.CreateUpdateSearcher()
+            # 默认搜索在线 Windows Update 源；组策略指到 WSUS 时也走同一个入口
+            $result = $searcher.Search('IsInstalled=0 and IsHidden=0')
+            for ($i = 0; $i -lt $result.Updates.Count; $i++) {
+                $u = $result.Updates.Item($i)
+                $kb = @()
+                try { foreach ($k in $u.KBArticleIDs) { $kb += ('KB' + [string]$k) } } catch { }
+                $cats = @()
+                try { for ($c = 0; $c -lt $u.Categories.Count; $c++) { $cats += [string]$u.Categories.Item($c).Name } } catch { }
+                $sev = ''
+                try { $sev = [string]$u.MsrcSeverity } catch { }
+                $list += [pscustomobject]@{
+                    Index      = $i
+                    Title      = [string]$u.Title
+                    Kb         = ($kb -join ',')
+                    SizeMB     = [Math]::Round(([double]$u.MaxDownloadSize) / 1MB, 1)
+                    Downloaded = [bool]$u.IsDownloaded
+                    Reboot     = [bool]$u.IsRebootRequired
+                    Severity   = $sev
+                    Categories = ($cats -join ',')
+                }
+            }
+        } catch {
+            $err = '检查更新失败：' + $_.Exception.Message
+        }
+        [pscustomobject]@{ Items = @($list); Error = $err }
+    }
+
     $list = @()
     $err = ''
-    $sw = [System.Diagnostics.Stopwatch]::StartNew()
     try {
-        $session = New-Object -ComObject Microsoft.Update.Session
-        $searcher = $session.CreateUpdateSearcher()
-        # 默认搜索在线 Windows Update 源；组策略指到 WSUS 时也走同一个入口
-        $result = $searcher.Search('IsInstalled=0 and IsHidden=0')
-        for ($i = 0; $i -lt $result.Updates.Count; $i++) {
-            $u = $result.Updates.Item($i)
-            $kb = @()
-            try { foreach ($k in $u.KBArticleIDs) { $kb += ('KB' + [string]$k) } } catch { }
-            $cats = @()
-            try { for ($c = 0; $c -lt $u.Categories.Count; $c++) { $cats += [string]$u.Categories.Item($c).Name } } catch { }
-            $sev = ''
-            try { $sev = [string]$u.MsrcSeverity } catch { }
-            $list += [pscustomobject]@{
-                Index      = $i
-                Title      = [string]$u.Title
-                Kb         = ($kb -join ',')
-                SizeMB     = [Math]::Round(([double]$u.MaxDownloadSize) / 1MB, 1)
-                Downloaded = [bool]$u.IsDownloaded
-                Reboot     = [bool]$u.IsRebootRequired
-                Severity   = $sev
-                Categories = ($cats -join ',')
+        if (Wait-Job -Job $job -Timeout ($TimeoutMin * 60)) {
+            $r = @(Receive-Job -Job $job -ErrorAction SilentlyContinue |
+                   Where-Object { $_.PSObject.Properties['Items'] } | Select-Object -Last 1)
+            if ($r.Count -gt 0) {
+                $list = @($r[0].Items)
+                $err = [string]$r[0].Error
             }
+        } else {
+            $err = ('检查更新超时（超过 ' + $TimeoutMin + ' 分钟），已停止本次查询')
         }
     } catch {
         $err = '检查更新失败：' + $_.Exception.Message
-        Write-Log $err 'ERROR'
+    } finally {
+        Remove-Job -Job $job -Force -ErrorAction SilentlyContinue
     }
+    if ($err) { Write-Log $err 'ERROR' }
+
     $sw.Stop()
     return [pscustomobject]@{
-        Items      = $list
+        Items      = @($list)
         Error      = $err
         Seconds    = [Math]::Round($sw.Elapsed.TotalSeconds, 1)
         Auto       = (Get-GuiReadyUpdateAutoState)
@@ -95,7 +122,6 @@ function Get-GuiReadyPendingUpdate {
 
 function Get-GuiReadyUpdateLastChange {
     try {
-        $items = @(Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\Results\Detect' -ErrorAction SilentlyContinue)
         $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\Results\Detect'
         $v = (Get-ItemProperty -Path $key -Name LastSuccessTime -ErrorAction Stop).LastSuccessTime
         return [string]$v

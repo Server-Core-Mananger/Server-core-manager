@@ -162,16 +162,22 @@ function Invoke-GuiReadyConsoleProbe {
     # 用启动器的 --probe 实测“新开的美化终端”到底拿到了什么字体与代码页
     param([int]$TimeoutSeconds = 40)
 
-    $bin = Get-GuiReadyConsoleRoot
-    $launcher = Join-Path $bin 'scm-term.cmd'
+    $launcher = Join-Path (Get-GuiReadyConsoleRoot) 'scm-term.cmd'
     $probeFile = Join-Path $script:LogDir 'console-probe.txt'
     $o = [ordered]@{ Ok = $false; Result = ''; Note = ''; Launcher = $launcher }
     if (-not (Test-Path -LiteralPath $launcher)) { $o.Note = '找不到启动器 scm-term.cmd'; return [pscustomobject]$o }
     try { if (Test-Path -LiteralPath $probeFile) { Remove-Item -LiteralPath $probeFile -Force -ErrorAction SilentlyContinue } } catch { }
     try {
         # 注意：这里不能用重定向，否则子进程拿不到控制台句柄
-        Start-Process -FilePath $launcher -ArgumentList '--probe' -Wait -ErrorAction Stop | Out-Null
-        Start-Sleep -Seconds 1
+        # 探针必须带超时：启动器卡住时不能让整个页面/动作一直等着
+        $proc = Start-Process -FilePath $launcher -ArgumentList '--probe' -PassThru -ErrorAction Stop
+        $limitMs = [Math]::Max(1, $TimeoutSeconds) * 1000
+        if (-not $proc.WaitForExit($limitMs)) {
+            try { $proc.Kill() } catch { }
+            $o.Note = ('探针超过 ' + $TimeoutSeconds + ' 秒未结束，已终止')
+            return [pscustomobject]$o
+        }
+        Start-Sleep -Milliseconds 800
         if (Test-Path -LiteralPath $probeFile) { $o.Result = ([string](Get-Content -LiteralPath $probeFile -Raw)).Trim() }
         if ($o.Result -match [regex]::Escape($Global:GuiReadyConsoleFontFace)) { $o.Ok = $true }
         else { $o.Note = '启动器没能应用 Nerd Font' }

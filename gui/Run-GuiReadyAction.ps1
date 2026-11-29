@@ -40,7 +40,7 @@ foreach ($f in @('GuiReady.Common.ps1', 'GuiReady.Detect.ps1', 'GuiReady.PeInspe
                  'GuiReady.Plugins.ps1', 'GuiReady.TasksPlus.ps1', 'GuiReady.Metrics.ps1',
                  'GuiReady.Maintenance.ps1', 'GuiReady.Batch.ps1', 'GuiReady.ScriptLib.ps1',
                  'GuiReady.NetDiag.ps1', 'GuiReady.Proc.ps1', 'GuiReady.Software.ps1',
-                 'GuiReady.Perms.ps1', 'GuiReady.Reports.ps1')) {
+                 'GuiReady.Perms.ps1', 'GuiReady.Reports.ps1', 'GuiReady.Legacy.ps1', 'GuiReady.Web.ps1')) {
     $p = Join-Path $libDir $f
     if (Test-Path -LiteralPath $p) { . $p }
 }

@@ -2743,6 +2743,204 @@ function Get-GuiReadyActions {
             DryRun = $true
             Script = { param($P) Invoke-GuiReadyScript -Id ([string]$P['Id']) -DryRun:([bool]$P['DryRun']) | Out-Null }
         }
+
+        # ---------------- 老版本工具箱（2012 R2 / 2008 R2） ----------------
+        # 全部走 WMI / netsh / reg / sc / tzutil / bcdedit / powercfg，
+        # 不依赖 2019+ 才齐的模块，老系统上也能真正生效。
+        [pscustomobject]@{
+            Id = 'legacy-hostname'; Group = '老版本工具箱'; Name = '修改计算机名'
+            Desc = '通过 WMI 改名（不依赖 Rename-Computer），重启后生效。'
+            Params = @( @{ Name = 'Name'; Label = '新计算机名（1–15 位字母/数字/连字符）'; Type = 'Text'; Width = 260 } )
+            DryRun = $true
+            Script = {
+                param($P)
+                Set-GuiReadyLegacyHostname -Name ([string]$P['Name']) -DryRun:([bool]$P['DryRun'])
+            }
+        }
+        [pscustomobject]@{
+            Id = 'legacy-timezone'; Group = '老版本工具箱'; Name = '设置时区'
+            Desc = '调用 tzutil 设置时区，写注册表之前会回读确认。常用：China Standard Time。'
+            Params = @( @{ Name = 'Zone'; Label = '时区 Id（例如 China Standard Time）'; Type = 'Text'; Width = 320 } )
+            DryRun = $true
+            Script = {
+                param($P)
+                Set-GuiReadyLegacyTimeZone -Zone ([string]$P['Zone']) -DryRun:([bool]$P['DryRun'])
+            }
+        }
+        [pscustomobject]@{
+            Id = 'legacy-rdp'; Group = '老版本工具箱'; Name = '远程桌面（开关 / NLA / 端口）'
+            Desc = '写 Terminal Server 注册表：允许或禁止连接、是否强制 NLA、RDP 端口。启用时会用 netsh 放行对应端口。'
+            Params = @(
+                @{ Name = 'Enable'; Label = '允许远程连接'; Type = 'Combo'; Default = 1; Options = @('允许', '禁止') }
+                @{ Name = 'Nla';    Label = '强制网络级身份验证（NLA）'; Type = 'Combo'; Default = 1; Options = @('强制', '不强制') }
+                @{ Name = 'Port';   Label = 'RDP 端口（留空 = 不改）'; Type = 'Text'; Width = 160 }
+            )
+            DryRun = $true
+            Script = {
+                param($P)
+                $en = ([int]$P['Enable'] -ne 2)
+                $nla = ([int]$P['Nla'] -ne 2)
+                $port = 0
+                [void][int]::TryParse([string]$P['Port'], [ref]$port)
+                Set-GuiReadyLegacyRdp -Enabled $en -Nla $nla -Port $port -DryRun:([bool]$P['DryRun'])
+            }
+        }
+        [pscustomobject]@{
+            Id = 'legacy-winrm'; Group = '老版本工具箱'; Name = 'WinRM（远程 PowerShell）'
+            Desc = '启用：服务设为自启、启动服务，再跑 winrm quickconfig 建监听器与防火墙规则。禁用：停止服务并设为禁用。'
+            Params = @( @{ Name = 'Enable'; Label = '操作'; Type = 'Combo'; Default = 1; Options = @('启用', '停止并禁用') } )
+            DryRun = $true
+            Script = {
+                param($P)
+                Enable-GuiReadyLegacyWinRm -Enable ([int]$P['Enable'] -ne 2) -DryRun:([bool]$P['DryRun'])
+            }
+        }
+        [pscustomobject]@{
+            Id = 'legacy-fw-port'; Group = '老版本工具箱'; Name = '防火墙放行端口'
+            Desc = '用 netsh advfirewall 加入站规则（规则名固定，重复执行不会叠加），端口可写逗号列表。'
+            Params = @(
+                @{ Name = 'Name';     Label = '规则名（留空自动生成）'; Type = 'Text'; Width = 260 }
+                @{ Name = 'Port';     Label = '端口（例如 80,443）'; Type = 'Text'; Width = 200 }
+                @{ Name = 'Protocol'; Label = '协议'; Type = 'Combo'; Default = 1; Options = @('TCP', 'UDP') }
+            )
+            DryRun = $true
+            Script = {
+                param($P)
+                $proto = 'TCP'
+                if ([int]$P['Protocol'] -eq 2) { $proto = 'UDP' }
+                New-GuiReadyLegacyFirewallPort -Name ([string]$P['Name']) -Port ([string]$P['Port']) `
+                    -Protocol $proto -DryRun:([bool]$P['DryRun'])
+            }
+        }
+        [pscustomobject]@{
+            Id = 'legacy-prereq'; Group = '老版本工具箱'; Name = '安装运行库 / 补丁'
+            Desc = '联网下载后静默安装：.NET Framework 4.8、WMF 5.1（2008 R2）、VC++ 2015-2019 运行库。安装后可能需要重启。'
+            Params = @( @{ Name = 'Component'; Label = '组件'; Type = 'Combo'; Default = 1; Options = @(
+                '.NET Framework 4.8', 'WMF 5.1（PowerShell 5.1）', 'VC++ 2015-2019 运行库') } )
+            DryRun = $true
+            Script = {
+                param($P)
+                $ids = @('dotnet48', 'wmf51', 'vcpp')
+                $i = [int]$P['Component']
+                if ($i -lt 1 -or $i -gt 3) { $i = 1 }
+                Install-GuiReadyLegacyPrereq -Component $ids[$i - 1] -DryRun:([bool]$P['DryRun'])
+            }
+        }
+        [pscustomobject]@{
+            Id = 'legacy-tune'; Group = '老版本工具箱'; Name = '系统调优开关'
+            Desc = 'UAC / DEP / 休眠 / 页面文件 / 电源计划 / 时间同步 / IPv6。值：on、off、auto、high、balanced、saver。'
+            Params = @(
+                @{ Name = 'Item'; Label = '调优项'; Type = 'Combo'; Default = 1; Options = @(
+                    'UAC', 'DEP', '休眠', '页面文件', '电源计划', '时间同步', 'IPv6') }
+                @{ Name = 'Value'; Label = '目标值（on / off / auto / high / balanced / saver）'; Type = 'Text'; Width = 260 }
+            )
+            DryRun = $true
+            Script = {
+                param($P)
+                $keys = @('uac', 'dep', 'hibernate', 'pagefile', 'power', 'timesync', 'ipv6')
+                $i = [int]$P['Item']
+                if ($i -lt 1 -or $i -gt 7) { $i = 1 }
+                Set-GuiReadyLegacyTune -Key $keys[$i - 1] -Value ([string]$P['Value']) -DryRun:([bool]$P['DryRun'])
+            }
+        }
+
+        # ---------------- 网页面板（老系统 WAC 替代） ----------------
+        # 基于 Pode 的轻量网页面板：2008 R2 / 2012 R2 都能跑，不需要 Node / Java / IIS。
+        [pscustomobject]@{
+            Id = 'web-install'; Group = '网页面板'; Name = '安装网页面板依赖（Pode）'
+            Desc = '从 PowerShell 库下载 Pode 2.14.2 / Pode.Web 0.8.3 到 state\web\modules（约 65 MB，需要联网），并给模块脚本补 UTF-8 BOM。'
+            Params = @( @{ Name = 'Reinstall'; Label = '强制重新下载（清掉已有模块）'; Type = 'Check'; Default = $false } )
+            DryRun = $false
+            Script = {
+                param($P)
+                Install-GuiReadyWebModule -Force:([bool]$P['Reinstall']) | Out-Null
+            }
+        }
+        [pscustomobject]@{
+            Id = 'web-enable'; Group = '网页面板'; Name = '启用网页面板（开机自启 + 立即启动）'
+            Desc = '装依赖（如未装）→ 写配置 → 放行防火墙端口 → 注册 ScmOps-ScmWeb 计划任务 → 立即启动面板。'
+            Params = @( @{ Name = 'Port'; Label = '端口（留空 = 用当前配置）'; Type = 'Text'; Width = 160 } )
+            DryRun = $true
+            Script = {
+                param($P)
+                if ($P['DryRun']) {
+                    $cfg = Get-GuiReadyWebConfig
+                    Write-Log ('[预览] 将启用网页面板：http://<主机>:' + [int]$cfg.Port + '/，并注册开机自启任务') 'DRY'
+                    return
+                }
+                $port = 0
+                [void][int]::TryParse([string]$P['Port'], [ref]$port)
+                Enable-GuiReadyWebPanel -Port $port
+            }
+        }
+        [pscustomobject]@{
+            Id = 'web-disable'; Group = '网页面板'; Name = '停用网页面板'
+            Desc = '停止面板进程、删除开机自启任务、移除防火墙规则；模块保留，下次启用不用重新下载。'
+            Params = @(); DryRun = $true
+            Script = {
+                param($P)
+                if ($P['DryRun']) { Write-Log '[预览] 将停止面板并删除 ScmOps-ScmWeb 计划任务' 'DRY'; return }
+                Disable-GuiReadyWebPanel
+            }
+        }
+        [pscustomobject]@{
+            Id = 'web-start'; Group = '网页面板'; Name = '立即启动网页面板'
+            Desc = '按当前配置启动面板（不开机自启）。'
+            Params = @(); DryRun = $false
+            Script = { param($P) Start-GuiReadyWebPanel }
+        }
+        [pscustomobject]@{
+            Id = 'web-stop'; Group = '网页面板'; Name = '立即停止网页面板'
+            Desc = '只停止当前进程，保留开机自启任务。'
+            Params = @(); DryRun = $false
+            Script = { param($P) Stop-GuiReadyWebPanel }
+        }
+        [pscustomobject]@{
+            Id = 'web-port'; Group = '网页面板'; Name = '修改面板端口'
+            Desc = '改配置里的端口；如果面板正在运行，会一起重启并同步防火墙规则。'
+            Params = @( @{ Name = 'Port'; Label = '新端口（1–65535）'; Type = 'Text'; Width = 160 } )
+            DryRun = $true
+            Script = {
+                param($P)
+                $port = 0
+                if (-not [int]::TryParse([string]$P['Port'], [ref]$port)) { throw '端口必须是数字' }
+                if ($P['DryRun']) { Write-Log ('[预览] 面板端口将改为 ' + $port) 'DRY'; return }
+                Set-GuiReadyWebPort -Port $port
+            }
+        }
+        [pscustomobject]@{
+            Id = 'web-password'; Group = '网页面板'; Name = '设置面板密码'
+            Desc = '给面板设置独立密码（只存 盐 + SHA256），适用于 Windows 账户没有密码的机器。设置后正在运行的面板会自动重启。'
+            Params = @( @{ Name = 'Password'; Label = '新面板密码（至少 6 位）'; Type = 'Text'; Width = 260 } )
+            DryRun = $true
+            Script = {
+                param($P)
+                if ($P['DryRun']) { Write-Log '[预览] 将设置面板密码，并把登录方式切换为「面板密码」' 'DRY'; return }
+                Set-GuiReadyWebPassword -Password ([string]$P['Password'])
+                if (@(Get-GuiReadyWebProcess).Count -gt 0) {
+                    Stop-GuiReadyWebPanel
+                    Start-GuiReadyWebPanel
+                }
+            }
+        }
+        [pscustomobject]@{
+            Id = 'web-auth'; Group = '网页面板'; Name = '切换面板登录方式'
+            Desc = 'windows = 用本机管理员账号密码；none = 免登录（只允许监听 127.0.0.1）。改完自动重启面板。'
+            Params = @( @{ Name = 'Mode'; Label = '登录方式'; Type = 'Combo'; Default = 1; Options = @('Windows 账户', '免登录（仅本机）') } )
+            DryRun = $true
+            Script = {
+                param($P)
+                $mode = 'windows'
+                if ([int]$P['Mode'] -eq 2) { $mode = 'none' }
+                if ($P['DryRun']) { Write-Log ('[预览] 登录方式将改为：' + $mode) 'DRY'; return }
+                Save-GuiReadyWebConfig -Patch @{ AuthMode = $mode } | Out-Null
+                Write-Log ('登录方式已改为：' + $mode) 'OK'
+                if (@(Get-GuiReadyWebProcess).Count -gt 0) {
+                    Stop-GuiReadyWebPanel
+                    Start-GuiReadyWebPanel
+                }
+            }
+        }
     )
 
     # 版本策略：与界面共用 state\ui-settings.json。
@@ -2760,6 +2958,8 @@ function Get-GuiReadyActions {
         if ($policy.HideWac -and [string]$_.Id -eq 'monitor-service') { return $false }
         if ($policy.HideUnsupported -and ($legacyGroups -contains $group)) { return $false }
         if ($policy.IsOld -and ($oldStorageIds -contains [string]$_.Id)) { return $false }
+        # 老版本工具箱默认不显示：设置里打开开关后，页面与动作一起出现
+        if (-not $policy.ShowLegacyTools -and $group -eq '老版本工具箱') { return $false }
         return $true
     })
 }
@@ -2773,6 +2973,8 @@ function Get-GuiReadyUiPolicy {
     $tier = 'auto'
     $hideWac = $true
     $hideUnsupported = $true
+    # 老版本工具箱：auto = 2019 以下自动显示；on / off = 用户在设置里显式改过
+    $legacyMode = 'auto'
 
     if (Test-Path -LiteralPath $file) {
         try {
@@ -2780,6 +2982,13 @@ function Get-GuiReadyUiPolicy {
             if ($j.VersionTier) { $tier = [string]$j.VersionTier }
             if ($null -ne $j.HideWacDuplicates) { $hideWac = [bool]$j.HideWacDuplicates }
             if ($null -ne $j.HideUnsupported) { $hideUnsupported = [bool]$j.HideUnsupported }
+            if ($j.LegacyToolsMode) {
+                $m = [string]$j.LegacyToolsMode
+                if ($m -eq 'auto' -or $m -eq 'on' -or $m -eq 'off') { $legacyMode = $m }
+            } elseif ($null -ne $j.ShowLegacyTools) {
+                # 兼容早期只写布尔值的设置文件
+                $legacyMode = $(if ([bool]$j.ShowLegacyTools) { 'on' } else { 'off' })
+            }
         } catch { }
     }
 
@@ -2787,6 +2996,7 @@ function Get-GuiReadyUiPolicy {
     try { $build = [int](Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name CurrentBuildNumber -ErrorAction Stop).CurrentBuildNumber } catch { $build = [Environment]::OSVersion.Version.Build }
     $modern = ($tier -eq 'modern') -or ($tier -ne 'legacy' -and $tier -ne 'old' -and $build -ge 17763)
     $isOld = ($tier -eq 'old') -or (($tier -eq 'auto') -and $build -gt 0 -and $build -le 7601)
+    $showLegacy = ($legacyMode -eq 'on') -or (($legacyMode -ne 'off') -and (-not $modern))
 
     [pscustomobject]@{
         Tier            = $tier
@@ -2795,6 +3005,7 @@ function Get-GuiReadyUiPolicy {
         IsOld           = $isOld
         HideWac         = ($hideWac -and $modern)
         HideUnsupported = ($hideUnsupported -and (-not $modern))
+        ShowLegacyTools = $showLegacy
     }
 }
 
@@ -2893,6 +3104,12 @@ function Set-GuiReadyActionRequirements {
         'smb-grant'        = @('Name', 'Account')
         'smb-revoke'       = @('Name', 'Account')
         'ntfs-set'         = @('Path', 'Account')
+        'legacy-hostname'  = @('Name')
+        'legacy-timezone'  = @('Zone')
+        'legacy-fw-port'   = @('Port')
+        'legacy-tune'      = @('Value')
+        'web-port'         = @('Port')
+        'web-password'     = @('Password')
     }
 
     foreach ($a in @($Actions)) {

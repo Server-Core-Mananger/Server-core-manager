@@ -901,3 +901,36 @@ function Get-GuiReadyUdpEndpoints {
     }
     return $rows
 }
+
+function Get-GuiReadySmbShares {
+    # SMB 共享清单：每个共享一行。
+    # 统一放在 Common 里，是因为 Software / Sys / Action 三个 runner 加载的库不同，
+    # 以前在 Perms 和 RoleTools 各写一份，谁后加载谁生效，字段还会对不上。
+    $rows = @()
+    if (-not (Get-Command Get-SmbShare -ErrorAction SilentlyContinue)) { return @() }
+    try {
+        foreach ($s in @(Get-SmbShare -ErrorAction Stop | Sort-Object Name)) {
+            $access = @()
+            try { $access = @(Get-SmbShareAccess -Name $s.Name -ErrorAction Stop) } catch { }
+            $accessText = ''
+            if ($access.Count -gt 0) {
+                $accessText = (($access | ForEach-Object {
+                    [string]$_.AccountName + ':' + [string]$_.AccessRight
+                }) -join '; ')
+            }
+            $rows += [pscustomobject]@{
+                Name        = [string]$s.Name
+                Share       = [string]$s.Name
+                Path        = [string]$s.Path
+                Description = [string]$s.Description
+                Special     = [bool]$s.Special
+                Users       = $(try { [int]$s.CurrentUsers } catch { 0 })
+                Account     = $accessText
+                Access      = $accessText
+            }
+        }
+    } catch {
+        Write-Log ('读取 SMB 共享失败：' + $_.Exception.Message) 'WARN'
+    }
+    return @($rows)
+}

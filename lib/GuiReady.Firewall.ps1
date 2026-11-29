@@ -203,7 +203,7 @@ function Get-GuiReadyLegacyFirewallRules {
 }
 
 function New-GuiReadyLegacyFirewallPort {
-    param([Parameter(Mandatory = $true)][string]$Name,
+    param([string]$Name = '',
           [Parameter(Mandatory = $true)][string]$Port,
           [ValidateSet('TCP', 'UDP')][string]$Protocol = 'TCP',
           [ValidateSet('Allow', 'Block')][string]$Action = 'Allow',
@@ -219,15 +219,19 @@ function New-GuiReadyLegacyFirewallPort {
         $ports += $n
     }
     if ($ports.Count -eq 0) { throw '至少填一个端口' }
-    if (-not $Name) { throw '规则名不能为空' }
+    # 界面上名称可以留空，按端口自动生成（老版本工具箱里的入口依赖这个行为）
+    if (-not $Name) { $Name = 'SCM-Port-' + ($ports -join '-') + '-' + $Protocol }
 
     if ($DryRun) {
         Write-Log ('[预览] 新建入站规则「{0}」：{1} {2} → {3}（配置文件 {4}，来源 {5}）' -f $Name, $Protocol, ($ports -join ','), $Action, $Profile, $RemoteAddress) 'DRY'
         return
     }
 
-    $fw = New-GuiReadyFwPolicy
-    if (Find-GuiReadyLegacyFirewallRule -Fw $fw -Name $Name) { throw ('同名规则已存在：' + $Name) }
+    # 预览不需要管理员；真正写规则前才检查
+    Assert-Administrator | Out-Null
+
+    # 先删同名规则：重复执行不应叠加出一堆一样的条目（与老版本工具箱一致）
+    & netsh advfirewall firewall delete rule name="$Name" | Out-Null
 
     $act = if ($Action -eq 'Allow') { 'allow' } else { 'block' }
     $prof = 'any'

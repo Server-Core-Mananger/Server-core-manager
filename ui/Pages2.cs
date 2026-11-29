@@ -2678,7 +2678,7 @@ namespace ScmUi
             _card.Top = 76;
             _card.Width = Math.Max(240, w - 4);
 
-            // 四个按钮排在「作者/QQ/版本/GitHub/官网」和底部说明的下面，统一换行布局。
+            // 按钮排在「作者/版本/GitHub/官网」和底部说明的下面，统一换行布局。
             // 以前是右下角固定 + 左下角固定，卡片一窄就互相压住，底部说明还会被按钮盖掉。
             int pad = 16;
             var btns = new List<UiButton> { _openLogs, _openReports, _site, _update, _checkUpdate };
@@ -2726,7 +2726,6 @@ namespace ScmUi
             string[][] rows =
             {
                 new[] { "作者：", "mmm" },
-                new[] { "QQ 群：", "1131093424" },
                 new[] { "版本：", "v2.6　构建 " + BuildStamp() },
                 new[] { "GitHub：", "https://github.com/Server-Core-Mananger/Server-core-manager" },
                 new[] { "官网：", "https://server-core-mananger.github.io/" }
@@ -2751,22 +2750,22 @@ namespace ScmUi
             }
             // 说明文字固定在按钮上方（以前按 r.Height 锚在底部，正好被按钮压住）
             if (r.Height >= 216)
-                Draw.Text(g, "用着有问题、或者想要哪个功能：到 QQ 群里说一声。", Theme.Font(9f), Theme.Hint,
+                Draw.Text(g, "用着有问题、或者想要哪个功能：欢迎反馈。", Theme.Font(9f), Theme.Hint,
                           new Rectangle(22, 200, Math.Max(60, r.Width - 44), 20));
         }
 
         private const string GithubUrl = "https://github.com/Server-Core-Mananger/Server-core-manager";
         private const string SiteUrl = "https://server-core-mananger.github.io/";
 
-        // GitHub 是第 4 行（y = 76 + 3 * 24），官网是第 5 行
+        // GitHub 是第 3 行（y = 76 + 2 * 24），官网是第 4 行
         private static Rectangle GithubHit(int width)
         {
-            return new Rectangle(22, 76 + 3 * 24, Math.Max(80, width - 44), 22);
+            return new Rectangle(22, 76 + 2 * 24, Math.Max(80, width - 44), 22);
         }
 
         private static Rectangle SiteHit(int width)
         {
-            return new Rectangle(22, 76 + 4 * 24, Math.Max(80, width - 44), 22);
+            return new Rectangle(22, 76 + 3 * 24, Math.Max(80, width - 44), 22);
         }
 
         protected override void OnMouseMove(MouseEventArgs e)

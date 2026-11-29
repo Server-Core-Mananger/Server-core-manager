@@ -213,25 +213,7 @@ function Set-GuiReadyPrinterAction {
 }
 
 # ---------------------------------------------------------------- SMB 共享
-
-function Get-GuiReadySmbShares {
-    if (-not (Get-Command Get-SmbShare -ErrorAction SilentlyContinue)) { return @() }
-    $rows = @()
-    try {
-        foreach ($s in @(Get-SmbShare -ErrorAction Stop | Sort-Object Name)) {
-            $rows += [pscustomobject]@{
-                Name        = [string]$s.Name
-                Path        = [string]$s.Path
-                Description = [string]$s.Description
-                Special     = [bool]$s.Special
-                Users       = $(try { [int]$s.CurrentUsers } catch { 0 })
-            }
-        }
-    } catch {
-        Write-Log ('读取共享失败：' + $_.Exception.Message) 'WARN'
-    }
-    return $rows
-}
+# 共享清单统一由 Common 的 Get-GuiReadySmbShares 提供（各 runner 加载的库不同）。
 
 function New-GuiReadySmbShare {
     param([Parameter(Mandatory = $true)][string]$Name,

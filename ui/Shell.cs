@@ -100,6 +100,7 @@ namespace ScmUi
             { "firewall", "防火墙" },
             { "storage",  "存储与备份" },
             { "systasks", "系统任务" },
+            { "legacy",   "老版本工具箱" },
             { "logs",     "文件与日志" },
             { "roletools", "角色工具" },
             { "notify",   "通知" },
@@ -361,6 +362,7 @@ namespace ScmUi
             new NavSpec("firewall", "防火墙",       "security", "系统管理"),
             new NavSpec("storage",  "存储与备份",   "storage",  "系统管理"),
             new NavSpec("systasks", "系统任务",     "tasks",    "系统管理"),
+            new NavSpec("legacy",   "老版本工具箱", "tool",     "系统管理"),
             new NavSpec("roletools","角色工具",     "role",     "系统管理"),
             new NavSpec("notify",   "通知",         "notify",   "系统管理"),
             new NavSpec("maint",    "系统维护",     "tool",     "系统管理"),
@@ -1065,6 +1067,7 @@ namespace ScmUi
             Register("firewall", () => new FirewallPage());
             Register("storage",  () => new StoragePage());
             Register("systasks", () => new SysTasksPage());
+            Register("legacy",   () => new LegacyPage());
             Register("logs",     () => new LogsPage());
             Register("roletools", () => new RoleToolsPage());
             Register("notify",   () => new NotifyPage());
@@ -1114,6 +1117,7 @@ namespace ScmUi
                 case "firewall": return 30;
                 case "storage": return 20;
                 case "systasks": return 20;
+                case "legacy": return 20;
                 case "roletools": return 30;
                 case "notify": return 15;
                 case "maint": return 30;

@@ -8783,7 +8783,7 @@ $pageAbout.Controls.Add($hdrAbout)
 $lblAboutHead = $hdrAbout.Tag.Title
 $lblAboutDesc = $hdrAbout.Tag.Sub
 
-$cardAbout              = New-Card -Width 900 -Height 250 -Radius 12
+$cardAbout              = New-Card -Width 900 -Height 220 -Radius 12
 $cardAbout.Location     = New-Object System.Drawing.Point(0, 56)
 # 不用 Anchor 拉伸：页面在创建时的宽度还不是最终宽度，Anchor 会按"创建时 → 最终"的
 # 差值一路把卡片拉宽（实测拉到 1916，直接越界）。宽度统一交给 Update-PageLayout 算。
@@ -8794,16 +8794,12 @@ $lblAuAuthor           = New-Label -Text '作者：mmm' -Size 10 -Style Bold
 $lblAuAuthor.Location  = New-Object System.Drawing.Point(20, 16)
 $cardAbout.Controls.Add($lblAuAuthor)
 
-$lblAuQQ               = New-Label -Text 'QQ 群：1131093424' -Size 10
-$lblAuQQ.Location      = New-Object System.Drawing.Point(20, 46)
-$cardAbout.Controls.Add($lblAuQQ)
-
 $lblAuVer              = New-Label -Text ('版本：v2.6    构建 ' + (Get-Date -Format 'yyyy-MM-dd')) -Size 10
-$lblAuVer.Location     = New-Object System.Drawing.Point(20, 76)
+$lblAuVer.Location     = New-Object System.Drawing.Point(20, 46)
 $cardAbout.Controls.Add($lblAuVer)
 
 $lblAuGitTag           = New-Label -Text 'GitHub：' -Size 10 -Color Hint
-$lblAuGitTag.Location  = New-Object System.Drawing.Point(20, 106)
+$lblAuGitTag.Location  = New-Object System.Drawing.Point(20, 76)
 $cardAbout.Controls.Add($lblAuGitTag)
 
 $lnkAuGit              = New-Object System.Windows.Forms.LinkLabel
@@ -8813,12 +8809,12 @@ $lnkAuGit.AutoSize     = $true
 $lnkAuGit.LinkColor    = $Pal.Accent2
 $lnkAuGit.ActiveLinkColor = $Pal.Accent1
 $lnkAuGit.LinkBehavior = 'HoverUnderline'
-$lnkAuGit.Location     = New-Object System.Drawing.Point(90, 106)
+$lnkAuGit.Location     = New-Object System.Drawing.Point(90, 76)
 $lnkAuGit.Add_LinkClicked({ Open-GuiUrl 'https://github.com/Server-Core-Mananger/Server-core-manager' })
 $cardAbout.Controls.Add($lnkAuGit)
 
 $lblAuSiteTag          = New-Label -Text '项目主页：' -Size 10 -Color Hint
-$lblAuSiteTag.Location = New-Object System.Drawing.Point(20, 136)
+$lblAuSiteTag.Location = New-Object System.Drawing.Point(20, 106)
 $lblAuSiteTag.Width    = 64
 $cardAbout.Controls.Add($lblAuSiteTag)
 
@@ -8831,31 +8827,31 @@ $lnkAuSite.ActiveLinkColor = $Pal.Accent1
 $lnkAuSite.LinkBehavior = 'HoverUnderline'
 # 108 而不是 90：左边「项目主页：」这个 Label 实际宽 79（AutoSize），90 会压住 9px
 #（UI 审计抓到的重叠；标签是 AutoSize 的，改它的 Width 没用）
-$lnkAuSite.Location    = New-Object System.Drawing.Point(108, 136)
+$lnkAuSite.Location    = New-Object System.Drawing.Point(108, 106)
 $lnkAuSite.Add_LinkClicked({ Open-GuiUrl 'https://server-core-mananger.github.io/' })
 $cardAbout.Controls.Add($lnkAuSite)
 
-$lblAuTips             = New-Label -Text '用着有问题、或者想要哪个功能：到 QQ 群里说一声。工具里所有“实测”结论都来自真机验证。' -Size 9.5 -Color SubText
-$lblAuTips.Location    = New-Object System.Drawing.Point(20, 168)
+$lblAuTips             = New-Label -Text '用着有问题、或者想要哪个功能：欢迎反馈。工具里所有“实测”结论都来自真机验证。' -Size 9.5 -Color SubText
+$lblAuTips.Location    = New-Object System.Drawing.Point(20, 138)
 $cardAbout.Controls.Add($lblAuTips)
 
 $btnAuGit              = New-FlatButton -Text '打开 GitHub' -Width 130 -Height 34
-$btnAuGit.Location     = New-Object System.Drawing.Point(20, 196)
+$btnAuGit.Location     = New-Object System.Drawing.Point(20, 166)
 $btnAuGit.Add_Click({ Open-GuiUrl 'https://github.com/Server-Core-Mananger/Server-core-manager' })
 $cardAbout.Controls.Add($btnAuGit)
 
 $btnAuSite             = New-FlatButton -Text '打开项目主页' -Width 130 -Height 34
-$btnAuSite.Location    = New-Object System.Drawing.Point(160, 196)
+$btnAuSite.Location    = New-Object System.Drawing.Point(160, 166)
 $btnAuSite.Add_Click({ Open-GuiUrl 'https://server-core-mananger.github.io/' })
 $cardAbout.Controls.Add($btnAuSite)
 
 $btnAuLog              = New-FlatButton -Text '打开日志目录' -Width 130 -Height 34
-$btnAuLog.Location     = New-Object System.Drawing.Point(300, 196)
+$btnAuLog.Location     = New-Object System.Drawing.Point(300, 166)
 $btnAuLog.Add_Click({ Open-GuiFolder -Path (Join-Path $toolRoot 'logs') -Label '日志目录' })
 $cardAbout.Controls.Add($btnAuLog)
 
 $btnAuRep              = New-FlatButton -Text '打开报告目录' -Width 130 -Height 34
-$btnAuRep.Location     = New-Object System.Drawing.Point(440, 196)
+$btnAuRep.Location     = New-Object System.Drawing.Point(440, 166)
 $btnAuRep.Add_Click({ Open-GuiFolder -Path (Join-Path $toolRoot 'reports') -Label '报告目录' })
 $cardAbout.Controls.Add($btnAuRep)
 

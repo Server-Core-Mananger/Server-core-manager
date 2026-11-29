@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
   Server Core Manager —— 命令行一行安装
 
@@ -385,7 +385,7 @@ elseif ($existingSettings -and $existingSettings.FirstRunDone -and $existingSett
     $tierChoice = ([string]$existingSettings.VersionTier).ToLowerInvariant()
 }
 
-if ($tierChoice -and ($tierMap.Values -notcontains $tierChoice)) {
+if ($tierChoice -and $tierChoice -ne 'auto' -and ($tierMap.Values -notcontains $tierChoice)) {
     Write-Warn ('无效的版本档位 "' + $tierChoice + '"，改为自动判断')
     $tierChoice = ''
 }
@@ -434,6 +434,8 @@ $settings = [ordered]@{
     VersionTier          = $tierChoice
     HideWacDuplicates    = $true
     HideUnsupported      = $true
+    # auto = 2019 以下自动显示老版本工具箱；用户改过之后会变成 on / off
+    LegacyToolsMode      = 'auto'
     FirstRunDone         = $true
     UpdateCheckOnStartup = $true
     UpdateSource         = 'auto'
@@ -447,6 +449,12 @@ if ($existingSettings) {
     if ($null -ne $existingSettings.UpdateCheckOnStartup) { $settings.UpdateCheckOnStartup = [bool]$existingSettings.UpdateCheckOnStartup }
     if ($existingSettings.UpdateSource) { $settings.UpdateSource = [string]$existingSettings.UpdateSource }
     if ($existingSettings.LastUpdateCheck) { $settings.LastUpdateCheck = [string]$existingSettings.LastUpdateCheck }
+    # 老版本工具箱的显示方式也是用户选择，升级时不要重置
+    if ($existingSettings.LegacyToolsMode) {
+        $settings.LegacyToolsMode = [string]$existingSettings.LegacyToolsMode
+    } elseif ($null -ne $existingSettings.ShowLegacyTools) {
+        $settings.LegacyToolsMode = $(if ([bool]$existingSettings.ShowLegacyTools) { 'on' } else { 'off' })
+    }
 }
 [IO.File]::WriteAllText($settingsPath, ($settings | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
 Write-Ok ('已记录版本档位：' + $tierText[$tierChoice] + '（' + $tierChoice + '）')
