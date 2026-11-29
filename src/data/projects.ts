@@ -58,7 +58,7 @@ export const projectsData: Project[] = [
 		sourceCode:
 			"https://github.com/Server-Core-Mananger/craftdock",
 		downloadUrl:
-			"https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/craftdock-v1.0.0",
+			"https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/craftdock-v2.0.0",
 		internalPage: "/projects/craftdock/",
 		startDate: "2026-10-01",
 		endDate: "2026-10-25",
@@ -77,7 +77,7 @@ export const projectsData: Project[] = [
 		sourceCode:
 			"https://github.com/Server-Core-Mananger/scterm",
 		downloadUrl:
-			"https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/scterm-v0.1.0",
+			"https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/scterm-v2.0.0",
 		internalPage: "/projects/scterm/",
 		startDate: "2026-10-31",
 		featured: false,
@@ -95,7 +95,7 @@ export const projectsData: Project[] = [
 		sourceCode:
 			"https://github.com/Server-Core-Mananger/TuiMonitor",
 		downloadUrl:
-			"https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/scm-top-v0.1.0",
+			"https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/scm-top-v2.0.0",
 		internalPage: "/projects/scm-top/",
 		startDate: "2026-10-01",
 		endDate: "2026-11-01",
@@ -106,7 +106,7 @@ export const projectsData: Project[] = [
 		id: "textm",
 		title: "Textm",
 		description:
-			"Windows Server Core 可用的终端 / 图形双模式编辑器：单文件 exe，多光标、26 种语言高亮、工程搜索、Word / Excel、Git、LSP、调试、插件与远程开发，除插件引擎外不引入第三方依赖。",
+			"Windows Server Core 可用的终端 / 图形双模式编辑器：单文件 exe，默认审阅、Shift+W 编辑、文件选择器、多光标、26 种语言高亮、工程搜索、Word / Excel、LSP、调试、插件与远程开发，除插件引擎外不引入第三方依赖。",
 		image: "",
 		category: "scm",
 		techStack: ["Rust", "Win32 API", "LSP", "DAP", "Boa JS"],
@@ -114,7 +114,7 @@ export const projectsData: Project[] = [
 		sourceCode:
 			"https://github.com/Server-Core-Mananger/Textm",
 		downloadUrl:
-			"https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/textm-v2.0.0",
+			"https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/textm-v2.1.0",
 		internalPage: "/projects/textm/",
 		startDate: "2026-10-01",
 		endDate: "2026-11-21",

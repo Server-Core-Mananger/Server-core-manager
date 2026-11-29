@@ -5,11 +5,11 @@ import { url } from "@utils/url-utils";
 
 const title = "Textm";
 const description =
-	"Windows Server Core 可用的终端 / 图形双模式编辑器：单文件 exe，多光标、26 种语言高亮、工程搜索、Word / Excel、Git、LSP、调试、插件与远程开发。";
+	"Windows Server Core 可用的终端 / 图形双模式编辑器：单文件 exe，默认审阅、Shift+W 编辑、文件选择器、26 种语言高亮、工程搜索、Word / Excel、LSP、调试、插件与远程开发。";
 
 const repoUrl = "https://github.com/Server-Core-Mananger/Textm";
-const downloadUrl = "https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/textm-v2.0.0";
-const giteeUrl = "https://gitee.com/orangearc655743/server-core-manager/releases/tag/textm-v2.0.0";
+const downloadUrl = "https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/textm-v2.1.0";
+const giteeUrl = "https://gitee.com/orangearc655743/server-core-manager/releases/tag/textm-v2.1.0";
 const issuesUrl = "https://github.com/Server-Core-Mananger/Server-core-manager/issues";
 
 const techStack = ["Rust", "Win32 API", "ConPTY", "手写 DAP / LSP", "Boa JS"];
@@ -46,9 +46,14 @@ const features = [
 		desc: ".docx 段落编辑、加粗 / 斜体 / 下划线、GUI 页面视图分页排版；.xlsx 多工作表、样式、合并、冻结筛选、90+ 函数与跨表引用。",
 	},
 	{
+		icon: "material-symbols:visibility",
+		name: "审阅与编辑模式",
+		desc: "打开文件默认进入只读审阅模式，按 Shift+W 进入编辑模式、Esc 退出；编辑时只操作当前文件，保存、撤销 / 重做与查找替换都保留。",
+	},
+	{
 		icon: "material-symbols:account-tree",
-		name: "Git、LSP 与调试",
-		desc: "Git 面板（暂存 / 提交 / 差异 / 历史 / 分支 / Blame）、LSP 补全与跳转、手写 DAP 客户端读取 launch.json 断点调试。",
+		name: "LSP 与调试",
+		desc: "LSP 补全与跳转、手写 DAP 客户端读取 launch.json 断点调试，不依赖外部插件市场。",
 	},
 	{
 		icon: "material-symbols:extension",
@@ -60,7 +65,7 @@ const features = [
 const steps = [
 	{
 		name: "下载并解压",
-		desc: "从 Releases 下载 textm-v2.0.0-win-x64.zip，解压得到 textm.exe、使用说明.txt 与 docs\\技术文档.md。",
+		desc: "从 Releases 下载 textm-v2.1.0-win-x64.zip，解压得到 textm.exe、使用说明.txt 与 docs\\技术文档.md。",
 	},
 	{
 		name: "选择形态启动",
@@ -73,6 +78,9 @@ const steps = [
 ];
 
 const shortcuts = [
+	{ key: "Shift+W", desc: "进入编辑模式" },
+	{ key: "Esc", desc: "退出编辑模式" },
+	{ key: "Ctrl+O", desc: "文件选择器" },
 	{ key: "Ctrl+Shift+P", desc: "命令面板" },
 	{ key: "Ctrl+P", desc: "快速打开工程文件" },
 	{ key: "Ctrl+F / Ctrl+H", desc: "查找 / 替换" },
@@ -105,6 +113,9 @@ const shortcuts = [
               {tech}
             </span>
           ))}
+          <span class="px-2 py-1 text-xs bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 rounded-full">
+            v2.1.0
+          </span>
           <span class="px-2 py-1 text-xs bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 rounded-full">
             已完成
           </span>
@@ -144,7 +155,7 @@ const shortcuts = [
           </p>
           <p>
             它的依赖非常克制：除插件使用的纯 Rust JS 引擎 Boa 外，文字处理、编码识别、正则、表格、
-            ZIP / XML、Git 调用与 LSP / DAP 协议都自己实现或直接用系统组件。所以不需要装运行时，
+            ZIP / XML、LSP / DAP 协议都自己实现或直接用系统组件。所以不需要装运行时，
             把 textm.exe 复制到服务器上就能编辑代码、改配置、看日志。
           </p>
         </div>
@@ -235,7 +246,7 @@ const shortcuts = [
         <ul class="list-disc pl-5 space-y-2 text-black/70 dark:text-white/70 leading-relaxed">
           <li>Windows 10 / Windows Server 2016 及以上（含 Server Core），x64</li>
           <li>终端模式只需控制台窗口；图形模式使用系统 GDI，不需要 .NET / WebView</li>
-          <li>Git 功能需要系统安装 git.exe；LSP 与调试适配器（debugpy、lldb-dap 等）需自行安装</li>
+          <li>LSP 与调试适配器（debugpy、lldb-dap 等）需自行安装</li>
           <li>远程开发使用系统自带的 ssh.exe / scp.exe；单文件 textm.exe，无第三方运行库</li>
         </ul>
       </div>
@@ -266,7 +277,7 @@ const shortcuts = [
           </a>
         </div>
         <p class="mt-4 text-sm text-black/50 dark:text-white/50">
-          下载指向 textm-v2.0.0 发行包；GitHub 访问困难时可用上面的 Gitee 下载（同一个包）。
+          下载指向 textm-v2.1.0 发行包；GitHub 访问困难时可用上面的 Gitee 下载（同一个包）。
         </p>
       </div>
     </div>

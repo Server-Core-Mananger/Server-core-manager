@@ -100,10 +100,10 @@ order: 1
 
 | 工具 | 内容 | 获取 |
 |---|---|---|
-| **scterm** | Rust 单文件终端多路复用 | `tool/scterm` 分支 ｜ `scterm-v0.1.0` 发行包 |
-| **scm-top** | 零依赖 TUI 监控（PowerShell） | `tool/tuimonitor` 分支 ｜ `scm-top-v0.1.0` 发行包 |
-| **Textm** | 终端 / 图形双模式编辑器（Rust） | `tool/textm` 分支 ｜ `textm-v2.0.0` 发行包 |
-| **CraftDock** | TypeScript 终端服务器管理 | `tool/craftdock` 分支 ｜ `craftdock-v1.0.0` 发行包 |
+| **scterm** | Rust 单文件终端多路复用 | `tool/scterm` 分支 ｜ `scterm-v2.0.0` 发行包 |
+| **scm-top** | 零依赖 TUI 监控（PowerShell） | `tool/tuimonitor` 分支 ｜ `scm-top-v2.0.0` 发行包 |
+| **Textm** | 终端 / 图形双模式编辑器（Rust） | `tool/textm` 分支 ｜ `textm-v2.1.0` 发行包 |
+| **CraftDock** | TypeScript 终端服务器管理 | `tool/craftdock` 分支 ｜ `craftdock-v2.0.0` 发行包 |
 
 页面里选中一行即可从 GitHub 或 Gitee 下载发行包，解压到 `payload\plugins\<工具>`；已安装时整体替换，失败保留旧版本。
 
