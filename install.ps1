@@ -39,7 +39,7 @@
   重复执行视为升级：只覆盖程序文件，不会删除你已有的程序列表（launcher\programs.json）、
   日志与断点状态（logs\ / reports\ / state\）。
 
-  作者：mmm     QQ群：1034243331
+  作者：mmm     QQ群：1131093424
   GitHub：https://github.com/Server-Core-Mananger/Server-core-manager
 #>
 [CmdletBinding()]
@@ -524,7 +524,7 @@ Write-Host ''
 Write-Host '    想美化命令行（Nerd Font + Oh My Posh + Fastfetch）：' -ForegroundColor White
 Write-Host '      「更多 → 终端美化 → 一键美化终端」，装好后输入 scm-term 打开' -ForegroundColor DarkGray
 Write-Host ''
-Write-Host '    作者 mmm    QQ群 1034243331' -ForegroundColor Gray
+Write-Host '    作者 mmm    QQ群 1131093424' -ForegroundColor Gray
 Write-Host '    https://github.com/Server-Core-Mananger/Server-core-manager' -ForegroundColor Gray
 Write-Host ('    ' + $GiteeBase) -ForegroundColor Gray
 Write-Host ''

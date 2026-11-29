@@ -19,7 +19,7 @@
 
 Windows Server Core 没有桌面、没有 `explorer.exe`、没有 `dwm.exe`，很多带界面的程序（QQ、各类 Electron 应用、WPF 工具、.NET 桌面程序、MMC 管理单元）装上去不是报错就是白屏。这个工具把「补全图形环境 → 添加程序 → 启动并排障」这条链路做成了一键操作，并且带一个自己的图形界面 —— 不用整天对着终端敲命令。
 
-> 作者：**mmm** ｜ QQ 群：**1034243331** ｜ 同组织项目：[scterm](https://github.com/Server-Core-Mananger/scterm) · [Textm](https://github.com/Server-Core-Mananger/Textm) · [TuiMonitor](https://github.com/Server-Core-Mananger/TuiMonitor) · [craftdock](https://github.com/Server-Core-Mananger/craftdock)
+> 作者：**mmm** ｜ QQ 群：**1131093424** ｜ 同组织项目：[scterm](https://github.com/Server-Core-Mananger/scterm) · [Textm](https://github.com/Server-Core-Mananger/Textm) · [TuiMonitor](https://github.com/Server-Core-Mananger/TuiMonitor) · [craftdock](https://github.com/Server-Core-Mananger/craftdock)
 
 ```text
 安装方式一：命令行一行安装      安装方式二：下载 ServerCoreManager.zip 解压即用

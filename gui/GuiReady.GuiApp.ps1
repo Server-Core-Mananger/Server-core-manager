@@ -8794,7 +8794,7 @@ $lblAuAuthor           = New-Label -Text '作者：mmm' -Size 10 -Style Bold
 $lblAuAuthor.Location  = New-Object System.Drawing.Point(20, 16)
 $cardAbout.Controls.Add($lblAuAuthor)
 
-$lblAuQQ               = New-Label -Text 'QQ 群：1034243331' -Size 10
+$lblAuQQ               = New-Label -Text 'QQ 群：1131093424' -Size 10
 $lblAuQQ.Location      = New-Object System.Drawing.Point(20, 46)
 $cardAbout.Controls.Add($lblAuQQ)
 
