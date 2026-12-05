@@ -5,7 +5,7 @@ import { url } from "@utils/url-utils";
 
 const title = "Textm";
 const description =
-	"Windows Server Core 可用的终端 / 图形双模式编辑器：单文件 exe，默认审阅、Shift+W 编辑、文件选择器、26 种语言高亮、工程搜索、Word / Excel、LSP、调试、插件与远程开发。";
+	"Windows Server Core 可用的终端 / 图形双模式编辑器：单文件 exe，打开即可编辑、文件浏览器与选择器、26 种语言高亮、工程搜索、Word / Excel、LSP、调试、插件与远程开发。";
 
 const repoUrl = "https://github.com/Server-Core-Mananger/Textm";
 const downloadUrl = "https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/textm-v2.1.0";
@@ -46,9 +46,14 @@ const features = [
 		desc: ".docx 段落编辑、加粗 / 斜体 / 下划线、GUI 页面视图分页排版；.xlsx 多工作表、样式、合并、冻结筛选、90+ 函数与跨表引用。",
 	},
 	{
+		icon: "material-symbols:web-asset",
+		name: "极简界面",
+		desc: "默认只留菜单、标签、编辑区与底部彩色键位帮助栏；活动栏、资源管理器、面包屑与小地图按需开启，Ctrl+O 随时调出文件浏览器。",
+	},
+	{
 		icon: "material-symbols:visibility",
-		name: "审阅与编辑模式",
-		desc: "打开文件默认进入只读审阅模式，按 Shift+W 进入编辑模式、Esc 退出；编辑时只操作当前文件，保存、撤销 / 重做与查找替换都保留。",
+		name: "开箱即编辑，可选审阅",
+		desc: "打开文件直接输入，Ctrl+S 保存；需要防误改时在设置开启「打开文件默认审阅」，按 Shift+W 进入编辑、Esc 退出，编辑时只操作当前文件。",
 	},
 	{
 		icon: "material-symbols:account-tree",
@@ -78,10 +83,13 @@ const steps = [
 ];
 
 const shortcuts = [
-	{ key: "Shift+W", desc: "进入编辑模式" },
+	{ key: "Ctrl+O", desc: "文件浏览器" },
+	{ key: "Alt+M", desc: "打开文件选择器" },
+	{ key: "Shift+W", desc: "审阅时进入编辑" },
 	{ key: "Esc", desc: "退出编辑模式" },
-	{ key: "Ctrl+O", desc: "文件选择器" },
-	{ key: "Ctrl+Shift+P", desc: "命令面板" },
+	{ key: "F3", desc: "命令面板" },
+	{ key: "F1", desc: "完整帮助" },
+	{ key: "Ctrl+S", desc: "保存" },
 	{ key: "Ctrl+P", desc: "快速打开工程文件" },
 	{ key: "Ctrl+F / Ctrl+H", desc: "查找 / 替换" },
 	{ key: "Ctrl+Shift+F", desc: "工程搜索" },

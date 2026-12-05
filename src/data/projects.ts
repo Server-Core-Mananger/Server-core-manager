@@ -106,7 +106,7 @@ export const projectsData: Project[] = [
 		id: "textm",
 		title: "Textm",
 		description:
-			"Windows Server Core 可用的终端 / 图形双模式编辑器：单文件 exe，默认审阅、Shift+W 编辑、文件选择器、多光标、26 种语言高亮、工程搜索、Word / Excel、LSP、调试、插件与远程开发，除插件引擎外不引入第三方依赖。",
+			"Windows Server Core 可用的终端 / 图形双模式编辑器：单文件 exe，打开即编辑、可选审阅模式、文件浏览器与选择器、多光标、26 种语言高亮、工程搜索、Word / Excel、LSP、调试、插件与远程开发，除插件引擎外不引入第三方依赖。",
 		image: "",
 		category: "scm",
 		techStack: ["Rust", "Win32 API", "LSP", "DAP", "Boa JS"],
