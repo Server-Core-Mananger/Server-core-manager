@@ -332,6 +332,347 @@ if ($msgText) {
 Move-PodeResponseUrl -Url $back
 '@
 
+# ---------------------------------------------------------------- 新版界面 API（Astryx 样板页）
+$svcListBlock = New-ScmWebBlock @'
+try {
+    $rows = @(Get-ScmWebServices | ForEach-Object {
+        [pscustomobject]@{
+            name        = [string]$_.Name
+            displayName = [string]$_.DisplayName
+            state       = [string]$_.State
+            startMode   = [string]$_.StartMode
+        }
+    })
+    Write-PodeJsonResponse -Value @{ services = @($rows) }
+} catch {
+    Write-PodeJsonResponse -Value @{ error = $_.Exception.Message } -StatusCode 500
+}
+'@
+
+$svcActBlock = New-ScmWebBlock @'
+$op   = [string]$WebEvent.Data.op
+$name = [string]$WebEvent.Data.name
+$mode = [string]$WebEvent.Data.mode
+try {
+    if (-not $name) { throw '缺少服务名' }
+    $message = ''
+    switch ($op) {
+        'start'   { [void](Set-ScmWebService -Name $name -Action 'start');   $message = '已启动 ' + $name }
+        'stop'    { [void](Set-ScmWebService -Name $name -Action 'stop');    $message = '已停止 ' + $name }
+        'restart' { [void](Set-ScmWebService -Name $name -Action 'restart'); $message = '已重启 ' + $name }
+        'startup' {
+            if ($mode -notin @('auto', 'manual', 'disabled')) { throw ('无效的启动类型：' + $mode) }
+            [void](Set-ScmWebService -Name $name -Action $mode)
+            $message = '已设置 ' + $name + ' 的启动类型为 ' + $mode
+        }
+        default { throw ('未知操作：' + $op) }
+    }
+    Write-PodeJsonResponse -Value @{ ok = $true; message = $message }
+} catch {
+    Write-PodeJsonResponse -Value @{ ok = $false; message = $_.Exception.Message } -StatusCode 400
+}
+'@
+
+# ---------------------------------------------------------------- 新版界面：通用数据 / 动作接口
+$toolDataBlock = New-ScmWebBlock @'
+$tool = [string]$WebEvent.Parameters['tool']
+$q = $WebEvent.Query
+$max = 100
+$tmp = 0
+if ([int]::TryParse([string]$q['max'], [ref]$tmp) -and $tmp -gt 0) { $max = [Math]::Min(500, $tmp) }
+try {
+    switch ($tool) {
+        'overview' {
+            $ov = Get-ScmWebOverview
+            Write-PodeJsonResponse -Value @{
+                tool = $tool
+                data = [pscustomobject]@{
+                    details    = $ov
+                    essentials = @(Get-ScmWebEssentials -Overview $ov)
+                }
+            }
+        }
+        'processes' {
+            Write-PodeJsonResponse -Value @{ tool = $tool; rows = @(Get-ScmWebProcesses -Top 300) }
+        }
+        'tasks' {
+            Write-PodeJsonResponse -Value @{ tool = $tool; rows = @(Get-ScmWebSysTasks) }
+        }
+        'logs' {
+            $source = [string]$q['source']; if (-not $source) { $source = 'System' }
+            $level = [string]$q['level']; if (-not $level) { $level = 'All' }
+            $keyword = [string]$q['keyword']
+            $rows = @(Get-ScmWebLogs -Source $source -Level $level -Keyword $keyword -Max $max)
+            Write-PodeJsonResponse -Value @{ tool = $tool; rows = $rows; sources = @(Get-ScmWebLogSources) }
+        }
+        'accounts' {
+            Write-PodeJsonResponse -Value @{ tool = $tool; rows = @(Get-ScmWebAccounts) }
+        }
+        'apps' {
+            Write-PodeJsonResponse -Value @{ tool = $tool; rows = @(Get-ScmWebApps) }
+        }
+        'roles' {
+            $r = Get-ScmWebRoles
+            Write-PodeJsonResponse -Value @{
+                tool = $tool
+                rows = @($r.Items)
+                meta = [pscustomobject]@{ installed = $r.Installed; support = $r.Support; error = [string]$r.Error }
+            }
+        }
+        'performance' {
+            Write-PodeJsonResponse -Value @{ tool = $tool; data = (Get-ScmWebPerformance) }
+        }
+        'network' {
+            Write-PodeJsonResponse -Value @{ tool = $tool; data = (Get-ScmWebNetwork) }
+        }
+        'firewall' {
+            Write-PodeJsonResponse -Value @{ tool = $tool; data = (Get-ScmWebFirewall) }
+        }
+        'storage' {
+            Write-PodeJsonResponse -Value @{ tool = $tool; data = (Get-ScmWebStorage) }
+        }
+        'updates' {
+            $force = ([string]$q['force'] -eq '1')
+            Write-PodeJsonResponse -Value @{ tool = $tool; data = (Get-ScmWebUpdates -Force:$force) }
+        }
+        'certificates' {
+            $store = [string]$q['store']; if (-not $store) { $store = 'My' }
+            Write-PodeJsonResponse -Value @{ tool = $tool; data = (Get-ScmWebCertificates -Store $store) }
+        }
+        'registry' {
+            $path = [string]$q['path']; if (-not $path) { $path = 'HKLM:\SOFTWARE' }
+            Write-PodeJsonResponse -Value @{ tool = $tool; data = (Get-ScmWebRegistry -Path $path) }
+        }
+        default {
+            Write-PodeJsonResponse -Value @{ error = ('未知工具：' + $tool) } -StatusCode 404
+        }
+    }
+} catch {
+    Write-PodeJsonResponse -Value @{ error = $_.Exception.Message } -StatusCode 500
+}
+'@
+
+$execBlock = New-ScmWebBlock @'
+$command = [string]$WebEvent.Data.command
+try {
+    $r = Invoke-ScmWebCommand -Command $command -TimeoutSeconds 60
+    Write-PodeJsonResponse -Value @{ ok = $true; output = [string]$r.Output; exitCode = [int]$r.ExitCode }
+} catch {
+    Write-PodeJsonResponse -Value @{ ok = $false; message = $_.Exception.Message } -StatusCode 400
+}
+'@
+
+$toolActBlock = New-ScmWebBlock @'
+$op       = [string]$WebEvent.Data.op
+$name     = [string]$WebEvent.Data.name
+$taskPath = [string]$WebEvent.Data.path
+$id       = 0
+[void][int]::TryParse([string]$WebEvent.Data.id, [ref]$id)
+try {
+    switch ($op) {
+        'proc-kill' {
+            if ($id -le 0) { throw '缺少进程 ID' }
+            [void](Stop-ScmWebProcess -Id $id)
+            $message = '已结束进程 ' + $id
+        }
+        'task-run'     { [void](Set-ScmWebSysTask -Name $name -TaskPath $taskPath -Action 'run');     Clear-ScmWebCache -Key 'tasks'; $message = '已运行 ' + $name }
+        'task-stop'    { [void](Set-ScmWebSysTask -Name $name -TaskPath $taskPath -Action 'stop');    Clear-ScmWebCache -Key 'tasks'; $message = '已停止 ' + $name }
+        'task-enable'  { [void](Set-ScmWebSysTask -Name $name -TaskPath $taskPath -Action 'enable');  Clear-ScmWebCache -Key 'tasks'; $message = '已启用 ' + $name }
+        'task-disable' { [void](Set-ScmWebSysTask -Name $name -TaskPath $taskPath -Action 'disable'); Clear-ScmWebCache -Key 'tasks'; $message = '已禁用 ' + $name }
+        'fw-enable'  { [void](Set-ScmWebFirewallRule -Name $name -Enabled $true);  Clear-ScmWebCache -Key 'firewall'; $message = '已启用规则 ' + $name }
+        'fw-disable' { [void](Set-ScmWebFirewallRule -Name $name -Enabled $false); Clear-ScmWebCache -Key 'firewall'; $message = '已禁用规则 ' + $name }
+        'role-install' { $message = [string](Set-ScmWebRole -Name $name -Action 'install') }
+        'role-remove'  { $message = [string](Set-ScmWebRole -Name $name -Action 'remove') }
+        'registry-write' {
+            $regPath = [string]$WebEvent.Data.path
+            $regName = [string]$WebEvent.Data.valueName
+            $regValue = [string]$WebEvent.Data.value
+            $regType = [string]$WebEvent.Data.valueType
+            if (-not $regType) { $regType = 'String' }
+            $message = [string](Set-ScmWebRegistryValue -Path $regPath -Name $regName -Value $regValue -Type $regType)
+        }
+        'update-install' {
+            $indexes = [string]$WebEvent.Data.indexes
+            $message = [string](Install-ScmWebUpdates -Indexes $indexes)
+        }
+        default { throw ('未知操作：' + $op) }
+    }
+    Write-PodeJsonResponse -Value @{ ok = $true; message = $message }
+} catch {
+    Write-PodeJsonResponse -Value @{ ok = $false; message = $_.Exception.Message } -StatusCode 400
+}
+'@
+
+# ---------------------------------------------------------------- 新版界面：文件 / 写操作接口
+$filesListBlock = New-ScmWebBlock @'
+$path = [string]$WebEvent.Query['path']
+if (-not $path) { $path = 'C:\' }
+try {
+    $dir = Get-ScmWebDirectory -Path $path
+    Write-PodeJsonResponse -Value @{
+        path      = [string]$dir.Path
+        parent    = [string]$dir.Parent
+        total     = [int]$dir.Total
+        truncated = [bool]$dir.Truncated
+        drives    = @(Get-ScmWebDrives)
+        items     = @($dir.Items | ForEach-Object {
+            [pscustomobject]@{
+                name     = [string]$_.Name
+                fullName = [string]$_.FullName
+                isDir    = [bool]$_.IsDir
+                size     = [string]$_.SizeText
+                type     = [string]$_.Type
+                modified = [string]$_.Modified
+            }
+        })
+    }
+} catch {
+    Write-PodeJsonResponse -Value @{ error = $_.Exception.Message } -StatusCode 400
+}
+'@
+
+$filesActBlock = New-ScmWebBlock @'
+$op   = [string]$WebEvent.Data.op
+$dir  = [string]$WebEvent.Data.dir
+$path = [string]$WebEvent.Data.path
+$name = [string]$WebEvent.Data.name
+try {
+    $message = ''
+    switch ($op) {
+        'mkdir'  { $message = [string](New-ScmWebFolder -Parent $dir -Name $name) }
+        'rename' { $message = [string](Rename-ScmWebItem -Path $path -NewName $name) }
+        'delete' {
+            $isDir = Test-Path -LiteralPath $path -PathType Container
+            $message = [string](Remove-ScmWebItem -Path $path -Recurse:$isDir)
+        }
+        'zip' {
+            $message = [string](Compress-ScmWebItem -Path $path)
+            $parent = Split-Path -Parent $path
+            if ($parent) { $dir = $parent }
+        }
+        'unzip' {
+            $message = [string](Expand-ScmWebArchive -Path $path)
+            $parent = Split-Path -Parent $path
+            if ($parent) { $dir = $parent }
+        }
+        default { throw ('未知操作：' + $op) }
+    }
+    Write-PodeJsonResponse -Value @{ ok = $true; message = $message; path = $dir }
+} catch {
+    Write-PodeJsonResponse -Value @{ ok = $false; message = $_.Exception.Message; path = $dir } -StatusCode 400
+}
+'@
+
+$filesTextBlock = New-ScmWebBlock @'
+$path = [string]$WebEvent.Query['path']
+try {
+    $file = Get-ScmWebFileText -Path $path
+    Write-PodeJsonResponse -Value @{
+        path = [string]$file.Path; text = [string]$file.Text
+        truncated = [bool]$file.Truncated; encoding = [string]$file.Encoding; lines = [int]$file.Lines
+    }
+} catch {
+    Write-PodeJsonResponse -Value @{ error = $_.Exception.Message } -StatusCode 400
+}
+'@
+
+$filesSaveBlock = New-ScmWebBlock @'
+$path = [string]$WebEvent.Data.path
+$text = [string]$WebEvent.Data.text
+try {
+    $message = [string](Save-ScmWebFileText -Path $path -Text $text)
+    Write-PodeJsonResponse -Value @{ ok = $true; message = $message }
+} catch {
+    Write-PodeJsonResponse -Value @{ ok = $false; message = $_.Exception.Message } -StatusCode 400
+}
+'@
+
+$filesUploadBlock = New-ScmWebBlock @'
+$dir = [string]$WebEvent.Data.dir
+try {
+    if (-not $WebEvent.Files -or $WebEvent.Files.Count -eq 0) { throw '没有收到文件' }
+    $n = 0
+    foreach ($k in @($WebEvent.Files.Keys)) {
+        $file = $WebEvent.Files[$k]
+        if (-not $file) { continue }
+        $fileName = Split-Path -Leaf ([string]$file.FileName)
+        if (-not $fileName) { $fileName = 'upload.bin' }
+        $file.Save((Join-Path $dir $fileName))
+        $n++
+    }
+    Write-PodeJsonResponse -Value @{ ok = $true; message = ('已上传 ' + $n + ' 个文件'); path = $dir }
+} catch {
+    Write-PodeJsonResponse -Value @{ ok = $false; message = $_.Exception.Message } -StatusCode 400
+}
+'@
+
+$accountActBlock = New-ScmWebBlock @'
+$action      = [string]$WebEvent.Data.action
+$name        = [string]$WebEvent.Data.name
+$password    = [string]$WebEvent.Data.password
+$description = [string]$WebEvent.Data.description
+$groups      = [string]$WebEvent.Data.groups
+try {
+    $message = [string](Invoke-ScmWebAccount -Action $action -Name $name -Password $password -Description $description -Groups $groups)
+    Write-PodeJsonResponse -Value @{ ok = $true; message = $message }
+} catch {
+    Write-PodeJsonResponse -Value @{ ok = $false; message = $_.Exception.Message } -StatusCode 400
+}
+'@
+
+$updateActBlock = New-ScmWebBlock @'
+$indexes = [string]$WebEvent.Data.indexes
+try {
+    $message = [string](Install-ScmWebUpdates -Indexes $indexes)
+    Clear-ScmWebCache -Key 'updates'
+    Write-PodeJsonResponse -Value @{ ok = $true; message = $message }
+} catch {
+    Write-PodeJsonResponse -Value @{ ok = $false; message = $_.Exception.Message } -StatusCode 400
+}
+'@
+
+$firewallCreateBlock = New-ScmWebBlock @'
+$name     = [string]$WebEvent.Data.name
+$port     = [string]$WebEvent.Data.port
+$protocol = [string]$WebEvent.Data.protocol
+$action   = [string]$WebEvent.Data.action
+$profile  = [string]$WebEvent.Data.profile
+try {
+    $message = [string](New-ScmWebFirewallPort -Name $name -Port $port -Protocol $protocol -Action $action -Profile $profile)
+    Clear-ScmWebCache -Key 'firewall'
+    Write-PodeJsonResponse -Value @{ ok = $true; message = $message }
+} catch {
+    Write-PodeJsonResponse -Value @{ ok = $false; message = $_.Exception.Message } -StatusCode 400
+}
+'@
+
+$networkConfigBlock = New-ScmWebBlock @'
+$adapter = [string]$WebEvent.Data.adapter
+$dhcp    = ([string]$WebEvent.Data.dhcp -eq '1')
+$ip      = [string]$WebEvent.Data.ip
+$prefix  = 24
+[void][int]::TryParse([string]$WebEvent.Data.prefix, [ref]$prefix)
+$gateway = [string]$WebEvent.Data.gateway
+$dns     = [string]$WebEvent.Data.dns
+try {
+    $message = [string](Set-ScmWebNetwork -Adapter $adapter -Dhcp $dhcp -Ip $ip -PrefixLength $prefix -Gateway $gateway -Dns $dns)
+    Clear-ScmWebCache -Key 'network'
+    Write-PodeJsonResponse -Value @{ ok = $true; message = $message }
+} catch {
+    Write-PodeJsonResponse -Value @{ ok = $false; message = $_.Exception.Message } -StatusCode 400
+}
+'@
+
+$appCommandBlock = New-ScmWebBlock @'
+$name = [string]$WebEvent.Query['name']
+try {
+    $r = Get-ScmWebAppUninstallCommand -Name $name
+    Write-PodeJsonResponse -Value @{ name = [string]$r.Name; command = [string]$r.Command }
+} catch {
+    Write-PodeJsonResponse -Value @{ error = $_.Exception.Message } -StatusCode 400
+}
+'@
+
 # ---------------------------------------------------------------- 页面：概览（WAC 风格）
 $overviewBlock = New-ScmWebBlock @'
 $ov = Get-ScmWebOverview
@@ -755,8 +1096,33 @@ return `$false
     Add-PodeRoute -Method Post -Path '/api/filesave' -ScriptBlock $fileSaveBlock
     Add-PodeRoute -Method Post -Path '/api/act'      -ScriptBlock $actBlock
 
+    # 新版界面（Astryx/React）数据接口
+    Add-PodeRoute -Method Get  -Path '/api/services' -ScriptBlock $svcListBlock
+    Add-PodeRoute -Method Post -Path '/api/svcact'   -ScriptBlock $svcActBlock
+    Add-PodeRoute -Method Get  -Path '/api/tool/:tool' -ScriptBlock $toolDataBlock
+    Add-PodeRoute -Method Post -Path '/api/toolact'   -ScriptBlock $toolActBlock
+    Add-PodeRoute -Method Post -Path '/api/exec'      -ScriptBlock $execBlock
+
+    # 新版文件页与写操作
+    Add-PodeRoute -Method Get  -Path '/api/files'         -ScriptBlock $filesListBlock
+    Add-PodeRoute -Method Post -Path '/api/files/act'     -ScriptBlock $filesActBlock
+    Add-PodeRoute -Method Get  -Path '/api/files/text'    -ScriptBlock $filesTextBlock
+    Add-PodeRoute -Method Post -Path '/api/files/save'    -ScriptBlock $filesSaveBlock
+    Add-PodeRoute -Method Post -Path '/api/files/upload'  -ScriptBlock $filesUploadBlock
+    Add-PodeRoute -Method Post -Path '/api/accountact'    -ScriptBlock $accountActBlock
+    Add-PodeRoute -Method Post -Path '/api/updateact'     -ScriptBlock $updateActBlock
+    Add-PodeRoute -Method Post -Path '/api/fwcreate'      -ScriptBlock $firewallCreateBlock
+    Add-PodeRoute -Method Post -Path '/api/netconfig'     -ScriptBlock $networkConfigBlock
+    Add-PodeRoute -Method Get  -Path '/api/appcmd'        -ScriptBlock $appCommandBlock
+
     # 自定义样式（WAC 风格）
     Add-PodeStaticRoute -Path '/assets' -Source (Join-Path $root 'web\assets')
+
+    # 新版 Astryx 界面（Vite 构建产物）
+    $uiDist = Join-Path $root 'web\ui\dist'
+    if (Test-Path -LiteralPath $uiDist) {
+        Add-PodeStaticRoute -Path '/ui' -Source $uiDist -Defaults 'index.html'
+    }
 
     Use-PodeWebTemplates -Title 'SCM 服务器管理器' -Theme Light -Security None
     Import-PodeWebStylesheet -Url '/assets/wac.css'

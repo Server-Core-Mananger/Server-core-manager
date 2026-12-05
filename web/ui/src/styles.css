@@ -1,0 +1,143 @@
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  font-family: var(--font-family-body);
+  background: var(--color-background-body);
+  color: var(--color-text-primary);
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+/* PowerShell 页 */
+.term-input,
+.term-output {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #d4d4d4;
+  background: #0c0c0c;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.term-input {
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.term-output {
+  margin: 0;
+  padding: 12px;
+  min-height: 120px;
+  max-height: 420px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+/* 拉绳灯：拉一下切换深色 / 浅色（来自 UI Moments 的 Pull Cord Lamp） */
+.lamp {
+  position: relative;
+  width: 80px;
+  height: 108px;
+  margin: 2px auto 8px;
+  user-select: none;
+}
+
+.lamp-shade {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 52px;
+  height: 28px;
+  margin-left: -26px;
+  border-radius: 26px 26px 7px 7px;
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-low);
+}
+
+.lamp-bulb {
+  position: absolute;
+  top: 30px;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  background: var(--color-border-emphasized);
+  transition: background 0.3s, box-shadow 0.4s;
+}
+
+.lamp-light {
+  position: absolute;
+  top: 34px;
+  left: 50%;
+  width: 128px;
+  height: 100px;
+  margin-left: -64px;
+  background: radial-gradient(ellipse 50% 70% at 50% 0, rgba(255, 203, 107, 0.5), transparent 70%);
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+  opacity: 0;
+  transition: opacity 0.35s;
+  pointer-events: none;
+}
+
+.lamp[data-on] .lamp-bulb {
+  background: #ffc45e;
+  box-shadow: 0 0 16px 6px rgba(255, 196, 94, 0.55);
+}
+
+.lamp[data-on] .lamp-light {
+  opacity: 1;
+}
+
+.lamp-cord {
+  position: absolute;
+  top: 26px;
+  left: calc(50% + 19px);
+  width: 2px;
+  height: 86px;
+  background: var(--color-border-emphasized);
+  transform: scaleY(var(--cord, 0.52));
+  transform-origin: top;
+}
+
+.lamp-bead {
+  position: absolute;
+  top: 66px;
+  left: calc(50% + 20px);
+  translate: 0 var(--pull, 0px);
+  width: 14px;
+  height: 18px;
+  margin-left: -7px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: var(--color-text-secondary);
+  cursor: grab;
+  touch-action: none;
+  transition: background 0.2s;
+}
+
+.lamp-bead:hover {
+  background: var(--color-text-primary);
+}
+
+.lamp-bead:active {
+  cursor: grabbing;
+}
+
+.lamp-label {
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}

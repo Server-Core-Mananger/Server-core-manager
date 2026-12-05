@@ -372,6 +372,7 @@ foreach ($s in $svcs) {
 }
 if (-not $rowsHtml) { $rowsHtml = '<tr><td colspan="4">没有服务。</td></tr>' }
 $bar = '<div class="wac-filebar">' +
+    '<a class="btn btn-primary" href="/ui/" target="_blank" rel="noopener">新版界面预览</a>' +
     '<button class="btn btn-primary wac-needsel" disabled onclick="wacAct(''svc-start'')">启动</button>' +
     '<button class="btn btn-secondary wac-needsel" disabled onclick="wacAct(''svc-stop'', '''', ''确定停止选中服务？'')">停止</button>' +
     '<button class="btn btn-secondary wac-needsel" disabled onclick="wacAct(''svc-restart'', '''', ''确定重启选中服务？'')">重启</button>' +
