@@ -18,6 +18,7 @@ import {
 } from '@astryxdesign/core/Table';
 
 import { getServices, serviceAction } from './api.js';
+import usePolling from './usePolling.js';
 
 const modeOptions = [
   { value: 'auto', label: '自动' },
@@ -58,21 +59,23 @@ export default function ServicesPage() {
   const [mode, setMode] = useState('auto');
   const [selectedKeys, setSelectedKeys] = useState(() => new Set());
 
-  const load = async () => {
-    setLoading(true);
-    setError('');
+  const load = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       setServices(await getServices());
+      setError('');
     } catch (e) {
       setError(e.message || String(e));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     load();
   }, []);
+
+  usePolling(() => load(true), 3000);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

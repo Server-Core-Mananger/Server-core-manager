@@ -21,6 +21,7 @@ export default function TasksPage() {
       searchPlaceholder="按任务名 / 路径筛选"
       columns={columns}
       rowKey={keyOf}
+      refreshMs={10000}
       actions={[
         { label: '运行', op: 'task-run', variant: 'primary', getArgs: (row) => ({ name: row.Name, path: row.Path }) },
         { label: '停止', op: 'task-stop', getArgs: (row) => ({ name: row.Name, path: row.Path }) },

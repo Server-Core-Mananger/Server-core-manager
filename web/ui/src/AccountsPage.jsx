@@ -17,6 +17,7 @@ import {
 } from '@astryxdesign/core/Table';
 
 import { getTool, postForm } from './api.js';
+import usePolling from './usePolling.js';
 
 const actions = [
   { value: 'create', label: '新建用户' },
@@ -40,22 +41,24 @@ export default function AccountsPage() {
   const [busy, setBusy] = useState('');
   const [selectedKeys, setSelectedKeys] = useState(() => new Set());
 
-  const load = async () => {
-    setLoading(true);
-    setError('');
+  const load = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const payload = await getTool('accounts');
       setRows(Array.isArray(payload.rows) ? payload.rows : []);
+      setError('');
     } catch (e) {
       setError(e.message || String(e));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     load();
   }, []);
+
+  usePolling(() => load(true), 10000);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

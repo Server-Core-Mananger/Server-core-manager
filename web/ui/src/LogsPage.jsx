@@ -12,6 +12,7 @@ import { HStack, VStack } from '@astryxdesign/core/Stack';
 import { Table } from '@astryxdesign/core/Table';
 
 import { getTool } from './api.js';
+import usePolling from './usePolling.js';
 
 const levels = [
   { value: 'All', label: '全部级别' },
@@ -37,23 +38,25 @@ export default function LogsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const load = async () => {
-    setLoading(true);
-    setError('');
+  const load = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const payload = await getTool('logs', { source, level, keyword, max });
       setRows(Array.isArray(payload.rows) ? payload.rows : []);
+      setError('');
       if (Array.isArray(payload.sources) && payload.sources.length) setSources(payload.sources);
     } catch (e) {
       setError(e.message || String(e));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     load();
   }, []);
+
+  usePolling(() => load(true), 10000);
 
   const columns = [
     { key: 'Time', header: '时间' },

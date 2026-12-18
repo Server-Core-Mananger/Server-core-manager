@@ -16,6 +16,7 @@ import {
 } from '@astryxdesign/core/Table';
 
 import { getTool, toolAction } from './api.js';
+import usePolling from './usePolling.js';
 
 export default function TablePage({
   slug,
@@ -25,6 +26,7 @@ export default function TablePage({
   rowKey,
   searchPlaceholder = '筛选',
   actions = [],
+  refreshMs = 5000,
 }) {
   const toast = useToast();
   const [rows, setRows] = useState([]);
@@ -39,22 +41,24 @@ export default function TablePage({
     [rowKey]
   );
 
-  const load = async () => {
-    setLoading(true);
-    setError('');
+  const load = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const payload = await getTool(slug);
       setRows(Array.isArray(payload.rows) ? payload.rows : []);
+      setError('');
     } catch (e) {
       setError(e.message || String(e));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     load();
   }, [slug]);
+
+  usePolling(() => load(true), refreshMs);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

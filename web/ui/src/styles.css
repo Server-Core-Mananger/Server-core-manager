@@ -11,6 +11,176 @@ body {
   min-height: 100dvh;
 }
 
+/* MCS 风格 PowerShell 控制台 */
+.ps-wrap {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 250px);
+  min-height: 420px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #2b2b2b;
+  background: #0c0c0c;
+  box-shadow: var(--shadow-low);
+}
+
+.ps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: #1f1f1f;
+  border-bottom: 1px solid #2b2b2b;
+  color: #d4d4d4;
+  font-size: 12.5px;
+}
+
+.ps-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+}
+
+.ps-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #767676;
+  flex: none;
+}
+
+.ps-dot.on {
+  background: #23d18b;
+  box-shadow: 0 0 6px #23d18b;
+}
+
+.ps-tools {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ps-tool {
+  background: #2d2d2d;
+  color: #d4d4d4;
+  border: 1px solid #3c3c3c;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ps-tool:hover:not(:disabled) {
+  background: #3a3a3a;
+}
+
+.ps-tool:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ps-tool.active {
+  border-color: #3b82f6;
+  color: #93c5fd;
+}
+
+.ps-tool.ps-danger {
+  border-color: #7f1d1d;
+  color: #fca5a5;
+}
+
+.ps-screen {
+  flex: 1;
+  overflow: auto;
+  padding: 10px 14px;
+  font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+  line-height: 1.5;
+  color: #d4d4d4;
+  cursor: text;
+}
+
+.ps-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+  min-height: 1em;
+}
+
+.ps-dim {
+  color: #8a8a8a;
+}
+
+.ps-inputrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #141414;
+  border-top: 1px solid #2b2b2b;
+}
+
+.ps-prompt {
+  color: #3ddc97;
+  font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.ps-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #f0f0f0;
+  font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+  font-size: 13px;
+  caret-color: #3ddc97;
+}
+
+.ps-send {
+  background: #2563eb;
+  color: #ffffff;
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.ps-send:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 性能页：每核占用标签 */
+.core-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background-surface);
+  font-size: 12.5px;
+}
+
+.core-name {
+  color: var(--color-text-secondary);
+}
+
+.core-val {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* PowerShell 页 */
 .term-input,
 .term-output {

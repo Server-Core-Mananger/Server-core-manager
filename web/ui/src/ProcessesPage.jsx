@@ -18,6 +18,7 @@ export default function ProcessesPage() {
       searchPlaceholder="按进程名 / PID 筛选"
       columns={columns}
       rowKey="Id"
+      refreshMs={3000}
       actions={[
         {
           label: '结束进程',

@@ -16,6 +16,7 @@ import {
 } from '@astryxdesign/core/Table';
 
 import { getJson, postForm } from './api.js';
+import usePolling from './usePolling.js';
 
 export default function FilesPage() {
   const toast = useToast();
@@ -31,25 +32,29 @@ export default function FilesPage() {
   const [selectedKeys, setSelectedKeys] = useState(() => new Set());
   const [editor, setEditor] = useState(null);
 
-  const load = async (target = path) => {
-    setLoading(true);
-    setError('');
+  const load = async (target = path, silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const payload = await getJson('/api/files', { path: target });
       setDir(payload);
-      setPath(payload.path);
-      setPathInput(payload.path);
-      setSelectedKeys(new Set());
+      setError('');
+      if (!silent) {
+        setPath(payload.path);
+        setPathInput(payload.path);
+        setSelectedKeys(new Set());
+      }
     } catch (e) {
-      setError(e.message || String(e));
+      if (!silent) setError(e.message || String(e));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     load(path);
   }, []);
+
+  usePolling(() => load(path, true), 10000);
 
   const items = dir?.items || [];
   const filtered = useMemo(() => {

@@ -64,6 +64,7 @@ export function RolesPage() {
         },
       ]}
       rowKey="Name"
+      refreshMs={15000}
       actions={[
         { label: '安装', op: 'role-install', variant: 'primary', getArgs: (row) => ({ name: row.Name }) },
         { label: '移除', op: 'role-remove', variant: 'destructive', confirm: '确定移除选中的角色/功能？', getArgs: (row) => ({ name: row.Name }) },

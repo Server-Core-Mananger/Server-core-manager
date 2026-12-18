@@ -382,6 +382,9 @@ $tmp = 0
 if ([int]::TryParse([string]$q['max'], [ref]$tmp) -and $tmp -gt 0) { $max = [Math]::Min(500, $tmp) }
 try {
     switch ($tool) {
+        'live' {
+            Write-PodeJsonResponse -Value @{ tool = $tool; data = (Get-ScmWebLiveMetrics) }
+        }
         'overview' {
             $ov = Get-ScmWebOverview
             Write-PodeJsonResponse -Value @{
@@ -459,6 +462,46 @@ try {
     Write-PodeJsonResponse -Value @{ ok = $true; output = [string]$r.Output; exitCode = [int]$r.ExitCode }
 } catch {
     Write-PodeJsonResponse -Value @{ ok = $false; message = $_.Exception.Message } -StatusCode 400
+}
+'@
+
+# ---------------------------------------------------------------- 持久 PowerShell 控制台
+$consolePollBlock = New-ScmWebBlock @'
+try {
+    $since = 0
+    [void][int64]::TryParse([string]$WebEvent.Query['since'], [ref]$since)
+    $r = Invoke-ScmConsoleHost -Request @{ action = 'poll'; since = $since } -TimeoutMs 8000
+    Write-PodeJsonResponse -Value $r
+} catch {
+    Write-PodeJsonResponse -Value @{ ok = $false; message = $_.Exception.Message } -StatusCode 500
+}
+'@
+
+$consoleRunBlock = New-ScmWebBlock @'
+try {
+    $cmd = [string]$WebEvent.Data.command
+    $r = Invoke-ScmConsoleHost -Request @{ action = 'run'; command = $cmd } -TimeoutMs 8000
+    Write-PodeJsonResponse -Value $r
+} catch {
+    Write-PodeJsonResponse -Value @{ ok = $false; message = $_.Exception.Message } -StatusCode 500
+}
+'@
+
+$consoleStopBlock = New-ScmWebBlock @'
+try {
+    $r = Invoke-ScmConsoleHost -Request @{ action = 'stop' } -TimeoutMs 8000
+    Write-PodeJsonResponse -Value $r
+} catch {
+    Write-PodeJsonResponse -Value @{ ok = $false; message = $_.Exception.Message } -StatusCode 500
+}
+'@
+
+$consoleResetBlock = New-ScmWebBlock @'
+try {
+    $r = Invoke-ScmConsoleHost -Request @{ action = 'reset' } -TimeoutMs 10000
+    Write-PodeJsonResponse -Value $r
+} catch {
+    Write-PodeJsonResponse -Value @{ ok = $false; message = $_.Exception.Message } -StatusCode 500
 }
 '@
 
@@ -1061,6 +1104,15 @@ Write-Log ('SCM 网页面板启动中：' + $bind + ':' + $Port + '（登录方�
 $compatInfo = Get-ScmWebCompat
 Write-Log ('环境：' + $compatInfo.OsCaption + ' build ' + $compatInfo.OsBuild + ' · PowerShell ' + $compatInfo.PowerShell + ' · .NET ' + $compatInfo.DotNet) 'INFO'
 foreach ($w in @($compatInfo.Warnings)) { Write-Log ('兼容性警告：' + $w) 'WARN' }
+# 预热实时采样：让 WMI 性能类在第一个页面请求前就绪，并写入 CPU/磁盘/网络基线
+try { [void](Get-ScmWebLiveMetrics) } catch { }
+# 持久 PowerShell 控制台宿主：面板重启时换新宿主，避免沿用旧脚本进程
+try {
+    [void](Start-ScmConsoleHost -Restart)
+    Write-Log '持久 PowerShell 控制台宿主已启动' 'INFO'
+} catch {
+    Write-Log ('控制台宿主启动失败：' + $_.Exception.Message) 'WARN'
+}
 
 Start-PodeServer -ConfigFile (Join-Path $PSScriptRoot 'server.psd1') -ScriptBlock {
     Add-PodeEndpoint -Address $bind -Port $Port -Protocol Http
@@ -1103,6 +1155,12 @@ return `$false
     Add-PodeRoute -Method Post -Path '/api/toolact'   -ScriptBlock $toolActBlock
     Add-PodeRoute -Method Post -Path '/api/exec'      -ScriptBlock $execBlock
 
+    # 持久 PowerShell 控制台
+    Add-PodeRoute -Method Get  -Path '/api/console/poll'  -ScriptBlock $consolePollBlock
+    Add-PodeRoute -Method Post -Path '/api/console/run'   -ScriptBlock $consoleRunBlock
+    Add-PodeRoute -Method Post -Path '/api/console/stop'  -ScriptBlock $consoleStopBlock
+    Add-PodeRoute -Method Post -Path '/api/console/reset' -ScriptBlock $consoleResetBlock
+
     # 新版文件页与写操作
     Add-PodeRoute -Method Get  -Path '/api/files'         -ScriptBlock $filesListBlock
     Add-PodeRoute -Method Post -Path '/api/files/act'     -ScriptBlock $filesActBlock
@@ -1116,12 +1174,12 @@ return `$false
     Add-PodeRoute -Method Get  -Path '/api/appcmd'        -ScriptBlock $appCommandBlock
 
     # 自定义样式（WAC 风格）
-    Add-PodeStaticRoute -Path '/assets' -Source (Join-Path $root 'web\assets')
+    Add-PodeStaticRoute -Path '/assets' -Source (Join-Path $root 'web\assets') -TransferEncoding gzip
 
     # 新版 Astryx 界面（Vite 构建产物）
     $uiDist = Join-Path $root 'web\ui\dist'
     if (Test-Path -LiteralPath $uiDist) {
-        Add-PodeStaticRoute -Path '/ui' -Source $uiDist -Defaults 'index.html'
+        Add-PodeStaticRoute -Path '/ui' -Source $uiDist -Defaults 'index.html' -TransferEncoding gzip
     }
 
     Use-PodeWebTemplates -Title 'SCM 服务器管理器' -Theme Light -Security None

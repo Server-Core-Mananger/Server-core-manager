@@ -8,6 +8,7 @@ import { Spinner } from '@astryxdesign/core/Spinner';
 import { HStack, VStack } from '@astryxdesign/core/Stack';
 import { Table } from '@astryxdesign/core/Table';
 
+import usePolling from './usePolling.js';
 import { getTool } from './api.js';
 
 function Metric({ label, value, note }) {
@@ -32,25 +33,39 @@ function Metric({ label, value, note }) {
 
 export default function OverviewPage() {
   const [data, setData] = useState(null);
+  const [live, setLive] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const load = async () => {
-    setLoading(true);
-    setError('');
+  const load = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const payload = await getTool('overview');
       setData(payload.data || null);
+      if (!silent) setError('');
     } catch (e) {
-      setError(e.message || String(e));
+      if (!silent) setError(e.message || String(e));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
+    }
+  };
+
+  const loadLive = async () => {
+    try {
+      const payload = await getTool('live');
+      if (payload.data) setLive(payload.data);
+    } catch {
+      // 实时采样失败时保留上一次数值
     }
   };
 
   useEffect(() => {
     load();
+    loadLive();
   }, []);
+
+  usePolling(loadLive, 1000);
+  usePolling(() => load(true), 5000);
 
   if (loading && !data) {
     return (
@@ -122,15 +137,34 @@ export default function OverviewPage() {
         </Text>
       </div>
 
+      <HStack gap={3} wrap="wrap" vAlign="center">
+        <Badge label={`实时 · ${live?.Stamp || detail.Stamp || '—'}`} variant="info" />
+        <Text type="supporting" color="secondary">
+          概览数据每 5 秒刷新，CPU / 内存 / 网络每 1 秒实时采样
+        </Text>
+      </HStack>
+
       <HStack gap={3} wrap="wrap">
-        <Metric label="CPU" value={`${detail.CpuPercent ?? 0}%`} note="当前平均占用" />
+        <Metric
+          label="CPU"
+          value={`${live?.Cpu?.Total ?? detail.CpuPercent ?? 0}%`}
+          note={`内核 ${live?.Cpu?.Kernel ?? 0}% · 用户 ${live?.Cpu?.User ?? 0}%`}
+        />
         <Metric
           label="内存"
-          value={`${detail.MemPercent ?? 0}%`}
-          note={`${detail.MemUsedMB ?? 0} / ${detail.MemTotalMB ?? 0} MB`}
+          value={`${live?.Memory?.UsedPercent ?? detail.MemPercent ?? 0}%`}
+          note={`${live?.Memory?.UsedGB ?? 0} / ${live?.Memory?.TotalGB ?? 0} GB`}
         />
-        <Metric label="运行时长" value={detail.Uptime || '—'} note={`上次启动 ${detail.LastBoot || '—'}`} />
-        <Metric label="网络" value={detail.IpAddress || '—'} note={detail.Domain || '未加域'} />
+        <Metric
+          label="运行时长"
+          value={live?.Memory?.Uptime || detail.Uptime || '—'}
+          note={`上次启动 ${live?.Memory?.LastBoot || detail.LastBoot || '—'}`}
+        />
+        <Metric
+          label="网络"
+          value={detail.IpAddress || '—'}
+          note={`↓ ${(live?.Network || []).reduce((sum, nic) => sum + Number(nic.ReceiveKBps || 0), 0).toFixed(0)} KB/s · ↑ ${(live?.Network || []).reduce((sum, nic) => sum + Number(nic.SendKBps || 0), 0).toFixed(0)} KB/s`}
+        />
       </HStack>
 
       <HStack gap={3} align="stretch" wrap="wrap">

@@ -836,6 +836,276 @@ function New-ScmWebTableHtml {
     return ($sb + '</tbody></table></div>')
 }
 
+function Get-ScmWebLiveMetrics {
+    # 实时指标：直接读 WMI RAW 计数器 + 上一次基线做差值，避免 Get-Counter 每次阻塞 1 秒，
+    # 也避免 Win32_PerfFormattedData 首次冷启动十几秒的问题。响应目标 < 300ms。
+    param([int]$TopProcess = 12)
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $cacheDir = Get-ScmWebCacheDir
+    $baseFile = Join-Path $cacheDir 'live-baseline.json'
+    $base = $null
+    try {
+        if (Test-Path -LiteralPath $baseFile) {
+            $base = Get-Content -LiteralPath $baseFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        }
+    } catch { $base = $null }
+
+    $cpuRaw = @{}
+    try {
+        foreach ($p in @(Get-CimInstance Win32_PerfRawData_PerfOS_Processor -ErrorAction Stop)) {
+            $cpuRaw[[string]$p.Name] = $p
+        }
+    } catch { }
+    $memRaw = $null
+    try { $memRaw = Get-CimInstance Win32_PerfRawData_PerfOS_Memory -ErrorAction Stop } catch { }
+    $diskRaw = @{}
+    try {
+        foreach ($d in @(Get-CimInstance Win32_PerfRawData_PerfDisk_PhysicalDisk -ErrorAction Stop)) {
+            $diskRaw[[string]$d.Name] = $d
+        }
+    } catch { }
+    $netRaw = @{}
+    try {
+        foreach ($n in @(Get-CimInstance Win32_PerfRawData_Tcpip_NetworkInterface -ErrorAction Stop)) {
+            $netRaw[[string]$n.Name] = $n
+        }
+    } catch { }
+    $procRaw = @{}
+    try {
+        foreach ($p in @(Get-CimInstance Win32_PerfRawData_PerfProc_Process -ErrorAction Stop)) {
+            $procRaw[([string]$p.Name + '|' + [string]$p.IDProcess)] = $p
+        }
+    } catch { }
+    $os = $null
+    try { $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop } catch { }
+    $logical = @()
+    try { $logical = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' -ErrorAction Stop | Sort-Object DeviceID) } catch { }
+
+    $prevCpu = @{}; $prevDisk = @{}; $prevNet = @{}; $prevProc = @{}
+    if ($base) {
+        foreach ($x in @($base.cpu)) { if ($x -and $x.n) { $prevCpu[[string]$x.n] = $x } }
+        foreach ($x in @($base.disk)) { if ($x -and $x.n) { $prevDisk[[string]$x.n] = $x } }
+        foreach ($x in @($base.net)) { if ($x -and $x.n) { $prevNet[[string]$x.n] = $x } }
+        foreach ($x in @($base.proc)) { if ($x -and $x.k) { $prevProc[[string]$x.k] = $x } }
+    }
+
+    # ---- CPU ----
+    $cpuTotal = $null; $kernel = 0.0; $user = 0.0; $interrupt = 0.0; $warming = $false
+    $cores = @()
+    $coreCount = 1
+    foreach ($k in @($cpuRaw.Keys)) { if ($k -ne '_Total') { $coreCount++ } }
+    $coreCount = [Math]::Max(1, $coreCount - 1)
+    if ($cpuRaw.ContainsKey('_Total') -and $prevCpu.ContainsKey('_Total')) {
+        $cur = $cpuRaw['_Total']; $pv = $prevCpu['_Total']
+        $dt = [double]$cur.Timestamp_Sys100NS - [double]$pv.ts
+        if ($dt -ge 1500000) {
+            $cpuTotal = [math]::Round(([double]$cur.PercentProcessorTime - [double]$pv.pct) / $dt * 100, 1)
+            $kernel = [math]::Round(([double]$cur.PercentPrivilegedTime - [double]$pv.priv) / $dt * 100, 1)
+            $user = [math]::Round(([double]$cur.PercentUserTime - [double]$pv.user) / $dt * 100, 1)
+            $interrupt = [math]::Round(([double]$cur.PercentInterruptTime - [double]$pv.intr) / $dt * 100, 1)
+            foreach ($k in @($cpuRaw.Keys)) {
+                if ($k -eq '_Total') { continue }
+                if (-not $prevCpu.ContainsKey($k)) { continue }
+                $c = $cpuRaw[$k]; $pc = $prevCpu[$k]
+                $cdt = [double]$c.Timestamp_Sys100NS - [double]$pc.ts
+                if ($cdt -lt 1500000) { continue }
+                $cores += [pscustomobject]@{
+                    Name = $k
+                    Percent = [math]::Round(([double]$c.PercentProcessorTime - [double]$pc.pct) / $cdt * 100, 1)
+                }
+            }
+        }
+    }
+    if ($null -eq $cpuTotal) {
+        $warming = $true
+        try {
+            $lp = @(Get-CimInstance Win32_Processor -ErrorAction Stop | ForEach-Object { [double]$_.LoadPercentage })
+            if ($lp.Count -gt 0) { $cpuTotal = [math]::Round((($lp | Measure-Object -Average).Average), 1) } else { $cpuTotal = 0.0 }
+        } catch { $cpuTotal = 0.0 }
+    }
+
+    # ---- 内存 / 系统 ----
+    $mem = [pscustomobject]@{
+        TotalGB = 0; UsedGB = 0; FreeGB = 0; UsedPercent = 0
+        CommittedGB = 0; CacheGB = 0; PoolPagedGB = 0; PoolNonPagedGB = 0
+        Uptime = ''; LastBoot = ''; ProcessCount = 0; ThreadCount = 0; HandleCount = 0
+    }
+    if ($os) {
+        $totalKB = [double]$os.TotalVisibleMemorySize
+        $freeKB = [double]$os.FreePhysicalMemory
+        $usedKB = $totalKB - $freeKB
+        $mem.TotalGB = [math]::Round($totalKB / 1MB, 1)
+        $mem.UsedGB = [math]::Round($usedKB / 1MB, 1)
+        $mem.FreeGB = [math]::Round($freeKB / 1MB, 1)
+        if ($totalKB -gt 0) { $mem.UsedPercent = [math]::Round($usedKB / $totalKB * 100, 1) }
+        try {
+            $boot = $os.LastBootUpTime
+            if ($boot -is [string]) { $boot = [datetime]$boot }
+            $up = (Get-Date) - $boot
+            $mem.Uptime = ('{0} 天 {1} 小时 {2} 分' -f $up.Days, $up.Hours, $up.Minutes)
+            $mem.LastBoot = $boot.ToString('yyyy-MM-dd HH:mm:ss')
+        } catch { }
+    }
+    if ($memRaw) {
+        try { $mem.CommittedGB = [math]::Round([double]$memRaw.CommittedBytes / 1GB, 1) } catch { }
+        try { $mem.CacheGB = [math]::Round([double]$memRaw.CacheBytes / 1GB, 1) } catch { }
+        try { $mem.PoolPagedGB = [math]::Round([double]$memRaw.PoolPagedBytes / 1GB, 2) } catch { }
+        try { $mem.PoolNonPagedGB = [math]::Round([double]$memRaw.PoolNonpagedBytes / 1GB, 2) } catch { }
+    }
+
+    # ---- 磁盘 ----
+    $disks = @()
+    foreach ($d in $logical) {
+        $size = [double]$d.Size; $free = [double]$d.FreeSpace
+        if ($size -le 0) { continue }
+        $readB = 0.0; $writeB = 0.0; $busy = 0.0; $iops = 0.0
+        $dev = [string]$d.DeviceID
+        $mk = $null
+        foreach ($k in @($diskRaw.Keys)) { if ($k -like ('*' + $dev)) { $mk = $k; break } }
+        if ($mk -and $prevDisk.ContainsKey($mk)) {
+            $cur = $diskRaw[$mk]; $pv = $prevDisk[$mk]
+            $dt = [double]$cur.Timestamp_Sys100NS - [double]$pv.ts
+            if ($dt -ge 1500000) {
+                $sec = $dt / 10000000.0
+                $readB = ([double]$cur.DiskReadBytesPersec - [double]$pv.rb) / $sec
+                $writeB = ([double]$cur.DiskWriteBytesPersec - [double]$pv.wb) / $sec
+                $ops = (([double]$cur.DiskReadsPersec - [double]$pv.ro) + ([double]$cur.DiskWritesPersec - [double]$pv.wo)) / $sec
+                $busy = ([double]$cur.PercentDiskTime - [double]$pv.busy) / $dt * 100
+                $iops = $ops
+            }
+        }
+        $disks += [pscustomobject]@{
+            Name = $dev
+            Label = [string]$d.VolumeName
+            TotalGB = [math]::Round($size / 1GB, 1)
+            FreeGB = [math]::Round($free / 1GB, 1)
+            UsedPercent = [math]::Round(($size - $free) / $size * 100, 1)
+            ReadMBps = [math]::Round($readB / 1MB, 2)
+            WriteMBps = [math]::Round($writeB / 1MB, 2)
+            BusyPercent = [math]::Round([Math]::Max(0, [Math]::Min(100, $busy)), 1)
+            Iops = [math]::Round($iops, 0)
+        }
+    }
+
+    # ---- 网络 ----
+    $nics = @()
+    foreach ($k in @($netRaw.Keys)) {
+        $cur = $netRaw[$k]
+        $rx = 0.0; $tx = 0.0; $prx = 0.0; $ptx = 0.0
+        if ($prevNet.ContainsKey($k)) {
+            $pv = $prevNet[$k]
+            $dt = [double]$cur.Timestamp_Sys100NS - [double]$pv.ts
+            if ($dt -ge 1500000) {
+                $sec = $dt / 10000000.0
+                $rx = ([double]$cur.BytesReceivedPersec - [double]$pv.rx) / $sec
+                $tx = ([double]$cur.BytesSentPersec - [double]$pv.tx) / $sec
+                $prx = ([double]$cur.PacketsReceivedPersec - [double]$pv.prx) / $sec
+                $ptx = ([double]$cur.PacketsSentPersec - [double]$pv.ptx) / $sec
+            }
+        }
+        $bw = 0.0
+        try { $bw = [double]$cur.CurrentBandwidth } catch { }
+        $util = 0.0
+        if ($bw -gt 0) { $util = [math]::Round((($rx + $tx) * 8 / $bw) * 100, 1) }
+        if ($rx -lt 0) { $rx = 0 }; if ($tx -lt 0) { $tx = 0 }
+        $nics += [pscustomobject]@{
+            Name = $k
+            ReceiveKBps = [math]::Round($rx / 1KB, 1)
+            SendKBps = [math]::Round($tx / 1KB, 1)
+            ReceiveMBps = [math]::Round($rx / 1MB, 2)
+            SendMBps = [math]::Round($tx / 1MB, 2)
+            PacketsPerSec = [math]::Round($prx + $ptx, 0)
+            BandwidthMbps = [math]::Round($bw / 1MB, 1)
+            UtilizationPercent = [math]::Round([Math]::Max(0, [Math]::Min(100, $util)), 1)
+        }
+    }
+
+    # ---- 进程 ----
+    $procs = @()
+    $totalThreads = 0; $totalHandles = 0
+    foreach ($k in @($procRaw.Keys)) {
+        $p = $procRaw[$k]
+        $pname = ([string]$p.Name) -replace '#\d+$', ''
+        if (-not $pname -or $pname -eq '_Total' -or $pname -eq 'Idle') { continue }
+        $pidNum = 0
+        try { $pidNum = [int]$p.IDProcess } catch { }
+        if ($pidNum -le 0) { continue }
+        $cpuPct = 0.0
+        if ($prevProc.ContainsKey($k)) {
+            $pv = $prevProc[$k]
+            $dt = [double]$p.Timestamp_Sys100NS - [double]$pv.ts
+            if ($dt -ge 1500000) {
+                $cpuPct = [math]::Round((([double]$p.PercentProcessorTime - [double]$pv.cpu) / $dt * 100) / $coreCount, 1)
+            }
+        }
+        $ws = 0.0
+        try { $ws = [double]$p.WorkingSet } catch { }
+        if ($ws -le 0) { try { $ws = [double]$p.WorkingSetPrivate } catch { } }
+        $th = 0; $hd = 0
+        try { $th = [int]$p.ThreadCount } catch { }
+        try { $hd = [int]$p.HandleCount } catch { }
+        $totalThreads += $th; $totalHandles += $hd
+        $procs += [pscustomobject]@{
+            Id = $pidNum; Name = $pname
+            CpuPercent = [Math]::Max(0, $cpuPct)
+            MemMB = [math]::Round($ws / 1MB, 1)
+            Threads = $th; Handles = $hd
+        }
+    }
+    $topProcs = @($procs | Sort-Object -Property @{ Expression = 'CpuPercent'; Descending = $true }, @{ Expression = 'MemMB'; Descending = $true } | Select-Object -First $TopProcess)
+    $mem.ProcessCount = $procs.Count
+    $mem.ThreadCount = $totalThreads
+    $mem.HandleCount = $totalHandles
+
+    # ---- 写回基线 ----
+    $newBase = @{
+        savedAt = (Get-Date).ToString('o')
+        cpu = @(
+            foreach ($k in @($cpuRaw.Keys)) {
+                $x = $cpuRaw[$k]
+                @{ n = $k; ts = [double]$x.Timestamp_Sys100NS; pct = [double]$x.PercentProcessorTime; idle = [double]$x.PercentIdleTime; priv = [double]$x.PercentPrivilegedTime; user = [double]$x.PercentUserTime; intr = [double]$x.PercentInterruptTime }
+            }
+        )
+        disk = @(
+            foreach ($k in @($diskRaw.Keys)) {
+                $x = $diskRaw[$k]
+                @{ n = $k; ts = [double]$x.Timestamp_Sys100NS; rb = [double]$x.DiskReadBytesPersec; wb = [double]$x.DiskWriteBytesPersec; ro = [double]$x.DiskReadsPersec; wo = [double]$x.DiskWritesPersec; busy = [double]$x.PercentDiskTime }
+            }
+        )
+        net = @(
+            foreach ($k in @($netRaw.Keys)) {
+                $x = $netRaw[$k]
+                @{ n = $k; ts = [double]$x.Timestamp_Sys100NS; rx = [double]$x.BytesReceivedPersec; tx = [double]$x.BytesSentPersec; prx = [double]$x.PacketsReceivedPersec; ptx = [double]$x.PacketsSentPersec }
+            }
+        )
+        proc = @(
+            foreach ($k in @($procRaw.Keys)) {
+                $x = $procRaw[$k]
+                if ([string]$x.Name -eq '_Total' -or [string]$x.Name -eq 'Idle') { continue }
+                if ([int]$x.IDProcess -le 0) { continue }
+                @{ k = $k; cpu = [double]$x.PercentProcessorTime; ts = [double]$x.Timestamp_Sys100NS }
+            }
+        )
+    }
+    try {
+        $tmp = $baseFile + '.' + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.tmp'
+        [System.IO.File]::WriteAllText($tmp, ($newBase | ConvertTo-Json -Depth 4 -Compress), (New-Object System.Text.UTF8Encoding($false)))
+        Move-Item -LiteralPath $tmp -Destination $baseFile -Force
+    } catch { }
+
+    $sw.Stop()
+    return [pscustomobject]@{
+        Stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+        SampleMs = [int]$sw.ElapsedMilliseconds
+        Warming = $warming
+        Cpu = [pscustomobject]@{ Total = $cpuTotal; Kernel = $kernel; User = $user; Interrupt = $interrupt; Cores = @($cores); CoreCount = $coreCount }
+        Memory = $mem
+        Disks = @($disks)
+        Network = @($nics)
+        Processes = @($topProcs)
+    }
+}
+
 function Get-ScmWebPerformance {
     $s = Get-GuiReadyMonitorSnapshot
     $cpu = 0
@@ -928,12 +1198,77 @@ function Get-ScmWebCached {
 }
 
 function Get-ScmWebNetwork {
-    return Get-ScmWebCached -Key 'network' -Seconds 30 -Factory {
-        [pscustomobject]@{
-            Adapters = @(Get-GuiReadyNetAdapters)
-            Routes   = @(Get-GuiReadyRoutes -Max 40)
+    # 实时读取：不再缓存。用 CIM 网卡配置直接拼装，避免 Get-NetIPConfiguration 每次 5 秒。
+    $adapters = @()
+    $routes = @()
+    try {
+        $cfgs = @(Get-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled=True' -ErrorAction Stop)
+        $nics = @{}
+        try { foreach ($n in @(Get-CimInstance Win32_NetworkAdapter -ErrorAction Stop)) { $nics[[int]$n.Index] = $n } } catch { }
+        foreach ($c in $cfgs) {
+            $nic = $null
+            if ($nics.ContainsKey([int]$c.Index)) { $nic = $nics[[int]$c.Index] }
+            $name = ''
+            if ($nic -and $nic.NetConnectionID) { $name = [string]$nic.NetConnectionID }
+            if (-not $name) { $name = [string]$c.Description }
+            $speedText = ''
+            if ($nic -and $nic.Speed) {
+                $sp = [double]$nic.Speed
+                if ($sp -ge 1GB) { $speedText = [string]([math]::Round($sp / 1GB, 1)) + ' Gbps' }
+                elseif ($sp -ge 1MB) { $speedText = [string]([math]::Round($sp / 1MB, 0)) + ' Mbps' }
+                else { $speedText = [string]([math]::Round($sp / 1KB, 0)) + ' Kbps' }
+            }
+            $status = 'Unknown'
+            if ($nic) {
+                switch ([int]$nic.NetConnectionStatus) {
+                    2 { $status = 'Up' }
+                    3 { $status = 'Disconnected' }
+                    4 { $status = 'Hardware not present' }
+                    5 { $status = 'Hardware disabled' }
+                    6 { $status = 'Hardware malfunction' }
+                    7 { $status = 'Media disconnected' }
+                    8 { $status = 'Authenticating' }
+                }
+            }
+            $ips = @(); try { $ips = @($c.IPAddress | Where-Object { $_ -match '^\d+\.' }) } catch { }
+            $gw = ''; try { if ($c.DefaultIPGateway) { $gw = (@($c.DefaultIPGateway) -join ', ') } } catch { }
+            $dns = ''; try { if ($c.DNSServerSearchOrder) { $dns = (@($c.DNSServerSearchOrder) -join ', ') } } catch { }
+            $adapters += [pscustomobject]@{
+                Name        = $name
+                Description = [string]$c.Description
+                ifIndex     = [int]$c.Index
+                Status      = $status
+                LinkSpeed   = $speedText
+                Mac         = [string]$c.MACAddress
+                Ip          = ($ips -join ', ')
+                Gateway     = $gw
+                Dns         = $dns
+                Dhcp        = $(if ($c.DHCPEnabled) { 'DHCP' } else { '静态' })
+            }
         }
+    } catch { }
+    # route print 比 Get-NetRoute 快一个数量级（约 40ms vs 850ms）
+    try {
+        foreach ($l in @(route print -4 2>$null)) {
+            if ([string]$l -match '^\s*(\d+\.\d+\.\d+\.\d+)\s+(\d+\.\d+\.\d+\.\d+)\s+(\S+)\s+(\d+\.\d+\.\d+\.\d+)\s+(\d+)') {
+                $routes += [pscustomobject]@{ Destination = $Matches[1]; Mask = $Matches[2]; NextHop = $Matches[3]; Interface = $Matches[4]; Metric = [int]$Matches[5] }
+            }
+        }
+    } catch { }
+    if ($routes.Count -eq 0) {
+        try {
+            $rs = @(Get-NetRoute -ErrorAction Stop | Sort-Object RouteMetric, DestinationPrefix | Select-Object -First 40)
+            foreach ($r in $rs) {
+                $routes += [pscustomobject]@{
+                    Destination = [string]$r.DestinationPrefix
+                    NextHop     = [string]$r.NextHop
+                    Interface   = [string]$r.InterfaceAlias
+                    Metric      = [int]$r.RouteMetric
+                }
+            }
+        } catch { }
     }
+    return [pscustomobject]@{ Adapters = @($adapters); Routes = @($routes) }
 }
 
 function Set-ScmWebNetwork {
@@ -945,15 +1280,14 @@ function Set-ScmWebNetwork {
 }
 
 function Get-ScmWebFirewall {
-    return Get-ScmWebCached -Key 'firewall' -Seconds 30 -Factory {
-        $profiles = @()
-        $rules = @()
-        $err = ''
-        try { $profiles = @(Get-GuiReadyFirewallProfile) } catch { $err = $_.Exception.Message }
-        try { $rules = @(Get-GuiReadyFirewallRules | Select-Object -First 300) }
-        catch { if (-not $err) { $err = $_.Exception.Message } }
-        [pscustomobject]@{ Profiles = $profiles; Rules = $rules; Error = $err }
-    }
+    # 实时读取：不再缓存
+    $profiles = @()
+    $rules = @()
+    $err = ''
+    try { $profiles = @(Get-GuiReadyFirewallProfile) } catch { $err = $_.Exception.Message }
+    try { $rules = @(Get-GuiReadyFirewallRules | Select-Object -First 300) }
+    catch { if (-not $err) { $err = $_.Exception.Message } }
+    return [pscustomobject]@{ Profiles = $profiles; Rules = $rules; Error = $err }
 }
 
 function Set-ScmWebFirewallRule {
@@ -1006,7 +1340,8 @@ function Install-ScmWebUpdates {
 }
 
 function Get-ScmWebSysTasks {
-    return @(Get-ScmWebCached -Key 'tasks' -Seconds 30 -Factory { @(Get-GuiReadySystemTasks) })
+    # 实时读取：不再缓存
+    return @(Get-GuiReadySystemTasks)
 }
 
 function Set-ScmWebSysTask {
@@ -1113,4 +1448,98 @@ function Get-ScmWebAppUninstallCommand {
         }
     }
     throw ('没有找到程序：' + $Name)
+}
+
+# ================================================================
+# 持久 PowerShell 控制台宿主（web\ScmConsoleHost.ps1）
+# ================================================================
+function Get-ScmConsoleStateFile {
+    return (Join-Path $script:GuiReadyRoot 'state\console-host.json')
+}
+
+function Read-ScmConsoleState {
+    $f = Get-ScmConsoleStateFile
+    if (-not (Test-Path -LiteralPath $f)) { return $null }
+    try { return (Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { return $null }
+}
+
+function Start-ScmConsoleHost {
+    param([switch]$Restart)
+    $stateFile = Get-ScmConsoleStateFile
+    if (-not $Restart) {
+        $state = Read-ScmConsoleState
+        if ($state -and $state.port) { return $state }
+    } else {
+        $old = Read-ScmConsoleState
+        if ($old -and $old.pid) {
+            try { Stop-Process -Id ([int]$old.pid) -Force -ErrorAction SilentlyContinue } catch { }
+        }
+        try { Remove-Item -LiteralPath $stateFile -Force -ErrorAction SilentlyContinue } catch { }
+    }
+    $hostScript = Join-Path $script:GuiReadyRoot 'web\ScmConsoleHost.ps1'
+    if (-not (Test-Path -LiteralPath $hostScript)) { throw ('找不到控制台宿主脚本：' + $hostScript) }
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $psi.Arguments = '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $hostScript + '"'
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $psi.WorkingDirectory = $script:GuiReadyRoot
+    $started = Get-Date
+    try { [System.Diagnostics.Process]::Start($psi) | Out-Null } catch { }
+    $deadline = (Get-Date).AddSeconds(12)
+    while ((Get-Date) -lt $deadline) {
+        Start-Sleep -Milliseconds 200
+        $state = Read-ScmConsoleState
+        if ($state -and $state.port) {
+            try {
+                if ((Get-Item -LiteralPath $stateFile).LastWriteTime -ge $started.AddSeconds(-1)) { return $state }
+            } catch { return $state }
+        }
+    }
+    throw '控制台宿主启动超时'
+}
+
+function Invoke-ScmConsoleHost {
+    param([hashtable]$Request, [int]$TimeoutMs = 5000)
+    for ($attempt = 0; $attempt -lt 2; $attempt++) {
+        $state = $null
+        try { $state = Read-ScmConsoleState } catch { }
+        if (-not $state -or -not $state.port -or -not $state.token) {
+            try { $state = Start-ScmConsoleHost } catch { $state = $null }
+        }
+        if (-not $state -or -not $state.port -or -not $state.token) {
+            if ($attempt -eq 0) { continue }
+            throw '控制台宿主未启动'
+        }
+        $client = New-Object System.Net.Sockets.TcpClient
+        try {
+            $iar = $client.BeginConnect('127.0.0.1', [int]$state.port, $null, $null)
+            if (-not $iar.AsyncWaitHandle.WaitOne(1500)) { throw '连接控制台宿主超时' }
+            $client.EndConnect($iar)
+            $client.ReceiveTimeout = $TimeoutMs
+            $client.SendTimeout = $TimeoutMs
+            $stream = $client.GetStream()
+            $req = @{}
+            foreach ($k in $Request.Keys) { $req[$k] = $Request[$k] }
+            $req['token'] = [string]$state.token
+            $json = ($req | ConvertTo-Json -Depth 5 -Compress)
+            $bytes = [System.Text.Encoding]::UTF8.GetBytes($json + "`n")
+            $stream.Write($bytes, 0, $bytes.Length)
+            $stream.Flush()
+            $reader = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::UTF8)
+            $line = $reader.ReadLine()
+            if (-not $line) { throw '控制台宿主无响应' }
+            return ($line | ConvertFrom-Json)
+        } catch {
+            if ($attempt -eq 0) {
+                try { Remove-Item -LiteralPath (Get-ScmConsoleStateFile) -Force -ErrorAction SilentlyContinue } catch { }
+                Start-Sleep -Milliseconds 200
+                continue
+            }
+            throw
+        } finally {
+            try { $client.Close() } catch { }
+        }
+    }
+    throw '控制台宿主请求失败'
 }

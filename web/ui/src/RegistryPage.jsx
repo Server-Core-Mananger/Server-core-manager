@@ -11,6 +11,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 
 import AutoTable from './AutoTable.jsx';
 import { getTool, toolAction } from './api.js';
+import usePolling from './usePolling.js';
 
 const valueTypes = [
   { value: 'String', label: 'String' },
@@ -31,24 +32,28 @@ export default function RegistryPage() {
   const [valueType, setValueType] = useState('String');
   const [busy, setBusy] = useState(false);
 
-  const load = async (target = path) => {
-    setLoading(true);
-    setError('');
+  const load = async (target = path, silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const payload = await getTool('registry', { path: target });
       setData(payload.data || null);
-      setPath(payload.data?.Path || target);
-      setInput(payload.data?.Path || target);
+      setError('');
+      if (!silent) {
+        setPath(payload.data?.Path || target);
+        setInput(payload.data?.Path || target);
+      }
     } catch (e) {
       setError(e.message || String(e));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     load();
   }, []);
+
+  usePolling(() => load(path, true), 5000);
 
   const open = () => load(input.trim() || 'HKLM:\\SOFTWARE');
 

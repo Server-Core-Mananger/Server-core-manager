@@ -18,6 +18,7 @@ import {
 
 import AutoTable from './AutoTable.jsx';
 import { getTool, postForm, toolAction } from './api.js';
+import usePolling from './usePolling.js';
 
 export default function FirewallPage() {
   const toast = useToast();
@@ -33,22 +34,24 @@ export default function FirewallPage() {
   const [ruleAction, setRuleAction] = useState('Allow');
   const [ruleProfile, setRuleProfile] = useState('Any');
 
-  const load = async () => {
-    setLoading(true);
-    setError('');
+  const load = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const payload = await getTool('firewall');
       setData(payload.data || null);
+      setError('');
     } catch (e) {
       setError(e.message || String(e));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     load();
   }, []);
+
+  usePolling(() => load(true), 10000);
 
   const rules = data?.Rules || [];
   const filtered = useMemo(() => {

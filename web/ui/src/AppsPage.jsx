@@ -15,6 +15,7 @@ import {
 } from '@astryxdesign/core/Table';
 
 import { getJson, getTool } from './api.js';
+import usePolling from './usePolling.js';
 
 export default function AppsPage() {
   const toast = useToast();
@@ -26,22 +27,24 @@ export default function AppsPage() {
   const [command, setCommand] = useState(null);
   const [commandLoading, setCommandLoading] = useState(false);
 
-  const load = async () => {
-    setLoading(true);
-    setError('');
+  const load = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const payload = await getTool('apps');
       setRows(Array.isArray(payload.rows) ? payload.rows : []);
+      setError('');
     } catch (e) {
       setError(e.message || String(e));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     load();
   }, []);
+
+  usePolling(() => load(true), 30000);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

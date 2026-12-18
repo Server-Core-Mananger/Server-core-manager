@@ -1,29 +1,30 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Theme } from '@astryxdesign/core/theme';
 import { ToastViewport } from '@astryxdesign/core/Toast';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import { AppShell } from '@astryxdesign/core/AppShell';
+import { Spinner } from '@astryxdesign/core/Spinner';
 
 import ToolNav from './ToolNav.jsx';
-import ServicesPage from './ServicesPage.jsx';
-import OverviewPage from './OverviewPage.jsx';
-import ProcessesPage from './ProcessesPage.jsx';
-import LogsPage from './LogsPage.jsx';
-import TasksPage from './TasksPage.jsx';
-import FirewallPage from './FirewallPage.jsx';
-import RegistryPage from './RegistryPage.jsx';
-import TerminalPage from './TerminalPage.jsx';
-import AccountsPage from './AccountsPage.jsx';
-import AppsPage from './AppsPage.jsx';
-import FilesPage from './FilesPage.jsx';
-import { RolesPage } from './SimplePages.jsx';
-import {
-  CertificatesPage,
-  NetworkPage,
-  PerformancePage,
-  StoragePage,
-  UpdatesPage,
-} from './SystemPages.jsx';
+
+// 按页面懒加载，减少首屏 JS；导航到某页时再下载对应分包。
+const ServicesPage = lazy(() => import('./ServicesPage.jsx'));
+const OverviewPage = lazy(() => import('./OverviewPage.jsx'));
+const ProcessesPage = lazy(() => import('./ProcessesPage.jsx'));
+const LogsPage = lazy(() => import('./LogsPage.jsx'));
+const TasksPage = lazy(() => import('./TasksPage.jsx'));
+const FirewallPage = lazy(() => import('./FirewallPage.jsx'));
+const RegistryPage = lazy(() => import('./RegistryPage.jsx'));
+const TerminalPage = lazy(() => import('./TerminalPage.jsx'));
+const AccountsPage = lazy(() => import('./AccountsPage.jsx'));
+const AppsPage = lazy(() => import('./AppsPage.jsx'));
+const FilesPage = lazy(() => import('./FilesPage.jsx'));
+const PerformancePage = lazy(() => import('./PerformancePage.jsx'));
+const RolesPage = lazy(() => import('./SimplePages.jsx').then((m) => ({ default: m.RolesPage })));
+const NetworkPage = lazy(() => import('./SystemPages.jsx').then((m) => ({ default: m.NetworkPage })));
+const StoragePage = lazy(() => import('./SystemPages.jsx').then((m) => ({ default: m.StoragePage })));
+const UpdatesPage = lazy(() => import('./SystemPages.jsx').then((m) => ({ default: m.UpdatesPage })));
+const CertificatesPage = lazy(() => import('./SystemPages.jsx').then((m) => ({ default: m.CertificatesPage })));
 
 const pages = {
   overview: OverviewPage,
@@ -93,7 +94,15 @@ export default function App() {
             />
           }
         >
-          {React.createElement(pages[route] || ServicesPage)}
+          <Suspense
+            fallback={
+              <div style={{ padding: 32, display: 'flex', justifyContent: 'center' }}>
+                <Spinner size="lg" label="正在加载页面…" />
+              </div>
+            }
+          >
+            {React.createElement(pages[route] || ServicesPage)}
+          </Suspense>
         </AppShell>
       </ToastViewport>
     </Theme>

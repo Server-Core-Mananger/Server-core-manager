@@ -17,6 +17,7 @@ import {
 } from '@astryxdesign/core/Table';
 
 import AutoTable from './AutoTable.jsx';
+import usePolling from './usePolling.js';
 import { getTool, postForm, toolAction } from './api.js';
 
 function Metric({ label, value, note }) {
@@ -52,30 +53,32 @@ function Section({ title, children }) {
   );
 }
 
-function useToolData(slug, params = {}) {
+function useToolData(slug, params = {}, intervalMs = 0) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const key = JSON.stringify(params);
 
-  const load = async () => {
-    setLoading(true);
-    setError('');
+  const load = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const payload = await getTool(slug, params);
       setData(payload);
+      setError('');
     } catch (e) {
       setError(e.message || String(e));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    load();
+    load(false);
   }, [slug, key]);
 
-  return { data, loading, error, reload: load };
+  usePolling(() => load(true), intervalMs);
+
+  return { data, loading, error, reload: () => load(false) };
 }
 
 function LoadingOrError({ loading, error, label, onRetry }) {
@@ -166,7 +169,7 @@ function TwoSectionPage({ slug, title, description, firstKey, firstTitle, second
 
 export function NetworkPage() {
   const toast = useToast();
-  const { data, loading, error, reload } = useToolData('network');
+  const { data, loading, error, reload } = useToolData('network', {}, 3000);
   const info = data?.data || {};
   const adapters = info.Adapters || [];
   const [adapter, setAdapter] = useState('');
@@ -260,7 +263,7 @@ export function NetworkPage() {
 }
 
 export function StoragePage() {
-  const { data, loading, error, reload } = useToolData('storage');
+  const { data, loading, error, reload } = useToolData('storage', {}, 5000);
   const info = data?.data || {};
   if (loading || error) return <LoadingOrError loading={loading} error={error} label="正在读取存储信息…" onRetry={reload} />;
   return (
@@ -292,22 +295,24 @@ export function UpdatesPage() {
   const [busy, setBusy] = useState('');
   const [selectedKeys, setSelectedKeys] = useState(() => new Set());
 
-  const load = async (force = false) => {
-    setLoading(true);
-    setError('');
+  const load = async (force = false, silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const payload = await getTool('updates', force ? { force: 1 } : {});
       setInfo(payload.data || {});
+      setError('');
     } catch (e) {
       setError(e.message || String(e));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     load();
   }, []);
+
+  usePolling(() => load(false, true), 30000);
 
   const items = info.Items || [];
   const { selectionConfig, selectionState } = useTableSelectionState({
@@ -409,7 +414,7 @@ const stores = [
 
 export function CertificatesPage() {
   const [store, setStore] = useState('My');
-  const { data, loading, error, reload } = useToolData('certificates', { store });
+  const { data, loading, error, reload } = useToolData('certificates', { store }, 30000);
   const info = data?.data || {};
   return (
     <VStack gap={4}>
