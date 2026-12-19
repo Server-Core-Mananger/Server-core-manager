@@ -39,7 +39,7 @@ namespace ScmUi
             _table.Columns.Add(new DataColumn("工具", 130));
             _table.Columns.Add(new DataColumn("类型", 120));
             _table.Columns.Add(new DataColumn("说明", 330));
-            _table.Columns.Add(new DataColumn("分支", 120));
+            _table.Columns.Add(new DataColumn("仓库", 120));
             _table.Columns.Add(new DataColumn("本地状态", 110));
             _table.Columns.Add(new DataColumn("大小", 80, true));
             _table.Columns.Add(new DataColumn("下载时间", 140));

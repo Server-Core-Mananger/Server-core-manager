@@ -168,9 +168,9 @@ scm scripts list | run cleanup-temp
 
 | 工具 | 内容 | GitHub（发行包） | Gitee（发行包） |
 |---|---|---|---|
-| scterm | Rust 单文件终端多路复用 | [scterm-v0.1.0](https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/scterm-v0.1.0) | [scterm-v0.1.0](https://gitee.com/orangearc655743/server-core-manager/releases/tag/scterm-v0.1.0) |
-| scm-top | 零依赖 TUI 监控（PowerShell） | [scm-top-v0.1.0](https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/scm-top-v0.1.0) | [scm-top-v0.1.0](https://gitee.com/orangearc655743/server-core-manager/releases/tag/scm-top-v0.1.0) |
-| Textm | 终端 / 图形双模式编辑器（Rust） | [textm-v2.0.0](https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/textm-v2.0.0) | [textm-v2.0.0](https://gitee.com/orangearc655743/server-core-manager/releases/tag/textm-v2.0.0) |
+| scterm | Rust 单文件终端多路复用 | [scterm v1.0.0](https://github.com/Server-Core-Mananger/scterm/releases/tag/v1.0.0) | [scterm-v0.1.0](https://gitee.com/orangearc655743/server-core-manager/releases/tag/scterm-v0.1.0) |
+| scm-top | 零依赖 TUI 监控（PowerShell） | [TuiMonitor v1.0.0](https://github.com/Server-Core-Mananger/TuiMonitor/releases/tag/v1.0.0) | [scm-top-v0.1.0](https://gitee.com/orangearc655743/server-core-manager/releases/tag/scm-top-v0.1.0) |
+| Textm | 终端 / 图形双模式编辑器（Rust） | [Textm v2.0.0](https://github.com/Server-Core-Mananger/Textm/releases/tag/v2.0.0) | [textm-v2.0.0](https://gitee.com/orangearc655743/server-core-manager/releases/tag/textm-v2.0.0) |
 
 > 下载包都会校验 zip 魔数；两个仓库的发行版旁都带 `.sha256`。已安装时整体替换，失败保留旧版本。
 
