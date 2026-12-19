@@ -1,1 +1,0 @@
-import{d4 as d,d5 as u,d6 as a,d7 as i,bN as n,d8 as r}from"./index-CrKX-cKd.js";function f(e,o={}){if(!d()&&!u(e))return null;if(!(o.touchRelease===!0||a()))return{duration:0,easing:"linear"};e!=null&&i();const s=e!=null?n(e,r.curve):r.curve;return{duration:r.durationMs,easing:`cubic-bezier(${s.join(", ")})`}}export{f as r};

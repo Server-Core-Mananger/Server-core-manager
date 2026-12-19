@@ -19,7 +19,7 @@
 
 Windows Server Core 没有桌面、没有 `explorer.exe`、没有 `dwm.exe`，很多带界面的程序（QQ、各类 Electron 应用、WPF 工具、.NET 桌面程序、MMC 管理单元）装上去不是报错就是白屏。这个工具把「补全图形环境 → 添加程序 → 启动并排障」这条链路做成了一键操作，并且带一个自己的图形界面 —— 不用整天对着终端敲命令。
 
-> 作者：**mmm** ｜ QQ 群：**1131093424** ｜ 同组织项目：[scterm](https://github.com/Server-Core-Mananger/scterm) · [Textm](https://github.com/Server-Core-Mananger/Textm) · [TuiMonitor](https://github.com/Server-Core-Mananger/TuiMonitor) · [craftdock](https://github.com/Server-Core-Mananger/craftdock)
+> 作者：**mmm** ｜ QQ 群：**1131093424** ｜ 同组织项目：[scterm](https://github.com/Server-Core-Mananger/scterm) · [Textm](https://github.com/Server-Core-Mananger/Textm) · [TuiMonitor](https://github.com/Server-Core-Mananger/TuiMonitor)
 
 ```text
 安装方式一：命令行一行安装      安装方式二：下载 ServerCoreManager.zip 解压即用
@@ -91,11 +91,11 @@ Add-WindowsCapability -Online -Name ServerCore.AppCompatibility~~~~0.0.1.0
 
 ## 功能一览
 
-### 图形界面（36 个页面，原生 C# 界面，只做深色主题）
+### 图形界面（37 个页面，C# 原生界面 + Rust 核心，只做深色主题）
 
-> **页面按版本策略显示**：首次启动选「2019 及以上」会隐藏与 Windows Admin Center 重复的 8 个页面（仍是 27 个页面）；选「2012 R2 – 2016」则隐藏依赖 App Compatibility FOD / 补全 DLL 的 4 个页面，但把重复页面放回来；选「2008 R2」在上一档基础上把存储页降为只读。三个档位与两个开关都在「设置」里，随时可改。
+> **页面按版本策略显示**：首次启动选「2019 及以上」会隐藏与 Windows Admin Center 重复的 8 个页面和默认不显示的「老版本工具箱」（仍显示 28 个页面）；选「2012 R2 – 2016」则隐藏依赖 App Compatibility FOD / 补全 DLL 的 4 个页面，但把重复页面放回来并默认显示「老版本工具箱」；选「2008 R2」在上一档基础上把存储页降为只读。三个档位与两个开关都在「设置」里，随时可改。
 
-> **两套界面，同一个后端**：默认启动的是原生界面 `ui\bin\ScmUi.exe`（csc 现场编译，启动约 150 ms）；它起不来时启动器会安静回退到 PowerShell 版界面（`gui\GuiReady.GuiApp.ps1`），两条路都在包里。原生界面用的动作清单与 PowerShell 版完全一致；「监控告警 / 系统维护 / 批量管理 / 脚本库 / 诊断工具 / 软件与权限 / 报告中心 / 系统更新 / 网络配置 / 本地账户 / 服务管理 / 防火墙 / 存储与备份 / 系统任务 / 日志中心 / 设置」16 页目前只在原生界面提供，PowerShell 回退界面仍可在「全部功能」里运行对应动作。
+> **C# 原生界面 + Rust 核心**：界面是 `ui\bin\ScmUi.exe`（源码 `ui\*.cs`，由系统自带 .NET Framework 的 `csc.exe` 编译，启动约 150 ms），通过 `ui\NativeCore.cs` P/Invoke 调用 `ui\bin\scm_core.dll`；`ui\Bridge.cs` 只负责把界面请求转成 Rust 核心调用，`ui\Actions.cs` 通过 `scm_action_start/status/cancel` 在后台线程执行动作并增量读日志，不再启动 PowerShell 子进程。**旧版 PowerShell 界面（`gui\GuiReady.GuiApp.ps1`）、PowerShell 回退界面与全部 `gui\*.ps1` / `lib\*.ps1` 后端已移除**；界面用的 207 个动作清单、CLI、图形启动器和交互菜单共用同一份 Rust 定义（`core\crates\scm-core`）。
 >
 > **深色是唯一主题**：目标场景是 Server Core —— 运维就在深色终端里干活，界面与终端同调不刺眼；且 Server Core 常年缺主题/显示个性化组件，浅色在远桌面里更晃眼。所有颜色都走设计 Token（`ui\Theme.cs`），控件全部自绘，不会混进系统浅色控件。
 
@@ -107,7 +107,7 @@ Add-WindowsCapability -Online -Name ServerCore.AppCompatibility~~~~0.0.1.0
 | **角色与功能** | 图形化封装 `Install-WindowsFeature` / `Uninstall-WindowsFeature`：能力胶囊 + 过滤（全部 / 已装 / 未装 / 仅角色）+ 列表逐项安装 / 移除 + 批量队列。装完是否需要重启会写进日志；「包含管理工具」默认关闭 |
 | **安全基线** | 10 项**本机可验证**的安全基线（防火墙 / Defender / UAC / SMBv1 / 来宾账户 / 管理员组 / 网络共享 / RDP 与 NLA / 密码与锁定策略 / 24h 登录失败），每项带**原始证据**；可修项带「修复」，只修安全且可逆的 |
 | **程序管理** | 添加程序、启动、设置启动参数、后台常驻、启动诊断、查看兼容档案、移除；会读 PE 头自动带入实测推荐参数 |
-| **SCM附属** | TUI_TOOL 里的四套附属工具（scterm / scm-top / Textm / CraftDock）：查看本地状态，**GitHub / Gitee 两条线路都下载编译好的发行包**，安装到 `payload\plugins\<工具>` |
+| **SCM附属** | TUI_TOOL 里的三套附属工具（scterm / scm-top / Textm）：查看本地状态，**GitHub / Gitee 两条线路都下载编译好的发行包**，安装到 `payload\plugins\<工具>` |
 | **兼容档案** | 程序兼容档案：程序在 Server Core 上能不能跑、要补什么运行时、推荐哪些启动参数 |
 | **运行库** | Node / Python / Go / Java / PHP / Bun 各两个版本：官方 zip 解压到 `runtimes\<语言>\<版本>`，`current` 用 junction 指路，机器 PATH 只挂 current —— 切版本不用改脚本；国内镜像优先 |
 | **数据库** | PostgreSQL 16.4 / 17.0 与 MySQL 8.4 / 8.0：解压官方 zip、初始化实例、注册服务、**建库 / 备份 / 还原**；管理员密码用 DPAPI 加密存放 |
@@ -120,6 +120,7 @@ Add-WindowsCapability -Online -Name ServerCore.AppCompatibility~~~~0.0.1.0
 | **防火墙** | 入站 / 出站规则：查看、开放端口（TCP/UDP + 来源地址）、启用 / 禁用、删除；显示三个配置文件的默认动作 |
 | **存储与备份** | 磁盘 / 卷 / 卷影副本三个视图：初始化磁盘、扩展卷、格式化（二次确认）、清理临时文件、创建 / 删除快照；Windows Server Backup 状态与立即备份 |
 | **系统任务** | 查看 Windows 计划任务（默认隐藏本工具自建的 `ScmOps-*`）：启用 / 禁用 / 立即运行 / 停止 / 删除 / 详情 |
+| **老版本工具箱** | 2012 R2 / 2008 R2 也能用的功能（默认 2019 以下显示，可在设置里强制开关）：快速配置（改计算机名 / 时区 / 远程桌面 / WinRM / 放行端口 / IP 与 DNS / 自动更新）、安装运行库与补丁（.NET 4.8 / WMF 5.1 / VC++）、系统信息、系统调优；全部走 WMI / `netsh` / 注册表 |
 | **日志中心** | Windows 事件日志与工具自身日志的统一读取、筛选、导出；双击一行看完整消息 |
 | **角色工具** | Hyper-V（虚拟机启停 / 保存 / 快照）、IIS（站点与应用池）、打印（队列）、SMB 共享（含会话与打开文件）；没装的角色会提示去补 |
 | **通知** | SMTP 与 Webhook（钉钉 / 飞书 / 企业微信 / 通用 JSON）：配置、测试、发送自定义消息；守护启动失败与端口巡检异常会自动发 |
@@ -134,7 +135,7 @@ Add-WindowsCapability -Online -Name ServerCore.AppCompatibility~~~~0.0.1.0
 | **批量管理** | 对远程主机批量采集状态、执行命令、安装软件包，以及**上传 / 下载文件、分发执行脚本**，结果逐台汇总 |
 | **脚本库** | 内置清理临时文件 / 收集诊断包 / 重置网络 / 磁盘检查 / 导出资产清单，预览后执行 |
 | **报告中心** | 统一列出 `reports\` 下的性能报表 / 诊断包 / 导出文件：打包 ZIP（含 SHA256）、作为邮件附件发送、注册每日自动打包任务 |
-| **全部功能** | 按版本策略显示 **151–200 个动作 / 37–45 组**（2008 R2 档为 179 / 40）：左边选分组，中间选动作，右边填参数后运行（可先「仅预览」看要执行什么） |
+| **全部功能** | 按版本策略显示 **151–189 个动作 / 37–41 组**（2008 R2 档为 186 / 41）：左边选分组，中间选动作，右边填参数后运行（可先「仅预览」看要执行什么） |
 | **设置** | 版本档位（自动 / 2019+ / 2012 R2–2016 / 2008 R2）、两个显示开关，以及**程序更新**（GitHub / Gitee 双源检查、整包替换、保留用户数据）；改完立即重建侧栏并同步动作清单 |
 | **关于** | 作者 / 版本 / GitHub / 官网（链接可点）、打开日志与报告目录、**完整性自检**（文件清单 + 签名 + 目录权限） |
 
@@ -142,23 +143,24 @@ Add-WindowsCapability -Online -Name ServerCore.AppCompatibility~~~~0.0.1.0
 
 > **和 Windows Admin Center 的分工**：WAC 已有的系统更新、网络配置、本地账户、服务管理、防火墙、存储与备份、系统任务与事件日志，在 **2019+** 的机器上默认隐藏（页面与动作一起），需要时去 **设置 → 显示策略** 关掉「隐藏与 Windows Admin Center 重复的功能」就回来了。2019 以下的机器装不了 WAC 网关，这些页面默认显示。
 
-### 命令行（scm &lt;verb&gt;）
+### 命令行（scm.exe &lt;verb&gt;）
 
-`scm` 不带参数仍然打开界面；带参数时走 CLI，所有命令都支持 `--json`：
+`scm.exe` 是统一入口（Rust）：不带参数打开图形界面；`scm.exe menu`（别名 `console`）打开交互菜单；`scm.exe gui` 走图形启动器；带参数时走 CLI，所有命令都支持 `--json`：
 
 ```powershell
 scm status                         # 系统概览
 scm metrics --days 7 --report      # 性能报表
 scm alerts check                   # 立即检查告警
 scm backup --share \\nas\backup    # 系统状态备份并复制到共享
-scm run metrics-sample             # 运行动作（有审计）
+scm update --install               # 检查 / 安装 Windows 更新
+scm run metrics-sample             # 运行动作（有任务记录与审计）
 scm tools list | download scterm   # 附属工具
 scm certs | drivers | startup      # 证书 / 驱动 / 启动项
 scm batch collect --hosts all      # 批量采集
 scm scripts list | run cleanup-temp
 ```
 
-> 入口是根目录的 `ScmCli.ps1`；`scm` 命令已把参数透传进去，不需要额外安装。
+> 入口是根目录的 `scm.exe`（原 `ScmCli.ps1` 已移除）；`scm` 一行命令、`一键运行.bat`、`打开命令行菜单.bat` 都只是把参数透传给 `scm.exe`。`scm.exe manifest create|verify <目录>` 用于完整性清单；`scm.exe version` 输出版本。
 
 ### 附属工具（SCM附属）
 
@@ -169,13 +171,12 @@ scm scripts list | run cleanup-temp
 | scterm | Rust 单文件终端多路复用 | [scterm-v0.1.0](https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/scterm-v0.1.0) | [scterm-v0.1.0](https://gitee.com/orangearc655743/server-core-manager/releases/tag/scterm-v0.1.0) |
 | scm-top | 零依赖 TUI 监控（PowerShell） | [scm-top-v0.1.0](https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/scm-top-v0.1.0) | [scm-top-v0.1.0](https://gitee.com/orangearc655743/server-core-manager/releases/tag/scm-top-v0.1.0) |
 | Textm | 终端 / 图形双模式编辑器（Rust） | [textm-v2.0.0](https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/textm-v2.0.0) | [textm-v2.0.0](https://gitee.com/orangearc655743/server-core-manager/releases/tag/textm-v2.0.0) |
-| CraftDock | TypeScript 终端服务器管理 | [craftdock-v1.0.0](https://github.com/Server-Core-Mananger/Server-core-manager/releases/tag/craftdock-v1.0.0) | [craftdock-v1.0.0](https://gitee.com/orangearc655743/server-core-manager/releases/tag/craftdock-v1.0.0) |
 
 > 下载包都会校验 zip 魔数；两个仓库的发行版旁都带 `.sha256`。已安装时整体替换，失败保留旧版本。
 
-> 商店、角色、总览、安全、运行库、数据库、自动化这些页的数据都在**子进程**里取（`choco search` 是网络调用、`Get-WindowsFeature` 要问 CBS、`Get-Counter` 取样要 1 秒、事件日志查询要几百毫秒），结果写成 JSON 由界面读回 —— 原生界面走 `ui\Bridge.cs`，PowerShell 版走查询宿主，界面不会卡住；查询超时会自己收尾，不会永远停在「正在…」。
+> 商店、角色、总览、安全、运行库、数据库、自动化这些页的数据与动作都由 **Rust 核心**（`ui\bin\scm_core.dll`）提供：C# 界面只负责显示，`ui\Bridge.cs` 在后台线程把请求交给 Rust 核心，`ui\Actions.cs` 通过 `scm_action_start/status/cancel` 执行动作并增量读日志。原来每次都要启动 PowerShell 子进程的路径已移除（数据与快照查询从秒级降到毫秒级），任务记录、审计与日志仍照常落盘，界面不会卡住。
 
-### 200 个功能动作（按版本策略显示 151-200 条）
+### 207 个功能动作（按版本策略显示 151–189 条，共 46 组）
 
 - **一键流程（4）**：一键就绪（自动重启 / 需要重启时暂停）、续跑未完成的流程、查看流程状态
 - **探测与诊断（4）**：环境探测、exe 兼容性预检、GUI 能力自检（真的建窗 + 抓图取证）、启动并诊断
@@ -222,6 +223,7 @@ scm scripts list | run cleanup-temp
 - **维护窗口（2）**：开始 / 结束维护窗口（告警静默）
 - **报告中心（4）**：打包最近报表、打包并发送报告、安装 / 取消每日报告任务
 - **脚本库（1）**：运行内置维护脚本
+- **老版本工具箱（7）**：修改计算机名、设置时区、远程桌面、WinRM、防火墙放行端口、安装运行库 / 补丁、系统调优（2019 以下默认显示）
 
 ### 终端美化（在 Server Core 的 conhost 上做出好看的控制台）
 
@@ -250,7 +252,7 @@ Server Core 上没有 Windows Terminal 可用，所以这个功能是**直接把
 | 功能 | 做什么 | 怎么落地 |
 |---|---|---|
 | **进程守护** | 每 N 分钟检查一次进程；不在就用原参数拉起；连续启动失败按 15→30→60→120→240→300 秒退避 | 计划任务 `ScmOps-Guard-<编号>`；可选「当前登录用户（交互会话）」或 SYSTEM |
-| **计划任务** | 按间隔、每天或每周定时，依次执行一串**已有动作**（`reboot;backup-export` 这种动作链） | `ScmOps-Plan-<编号>` 调用 `Run-GuiReadyOps.ps1 -Mode plan-run`，每一步仍走正常动作执行器（任务记录与审计都在） |
+| **计划任务** | 按间隔、每天或每周定时，依次执行一串**已有动作**（`reboot;backup-export` 这种动作链） | `ScmOps-Plan-<编号>` 触发 Rust 核心的 `plan-run` 模式，每一步仍走正常动作执行器（任务记录与审计都在） |
 | **目录备份** | 源目录 → zip 或整目录复制，按时间戳命名，只保留最新 N 份；目标不能放在源目录里 | `ScmOps-Backup-<编号>` 每天定时执行 |
 | **端口巡检** | 一组 主机:端口 逐个 TCP 探测（带超时），本机端口顺带查监听进程 | 不排期，页面上点「巡检一次」 |
 | **下载队列** | http/https 文件交给 BITS 后台传输：断点续传、可暂停 / 继续 / 收尾 / 取消 | 不排期；默认存到 `payload\downloads` |
@@ -338,12 +340,11 @@ GitHub 能直连时也可以走 GitHub：
 irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/main/install.ps1 | iex
 ```
 
-两条线路装的是同一个发布包，脚本内容也一致。脚本里的下载顺序是：
-**GitHub Releases → Gitee Releases**，前一条不通或拿到的不是真 zip 就自动换下一条（两条都只下发行包，不下载源码）。
+两条线路装的是同一个发布包，脚本内容也一致。`install.ps1` 现在只是**极简引导脚本**：下载 Rust 安装器 `scm-install.exe`（校验可执行文件头与 `.sha256` 侧车，也可用 `SCM_EXPECT_SHA256` 指定期望哈希），哈希无误后把环境变量与参数交给它执行；真正的安装逻辑都在 `scm-install.exe` 里。
 
-（Gitee 对不存在的下载路径会返回 `200` + 一段 JSON，所以脚本会按 zip 魔数 `PK` 校验内容，不是只看状态码。）
+`scm-install.exe` 的下载顺序是 **GitHub Releases → Gitee Releases**，前一条不通或拿到的不是真 zip 就自动换下一条（两条都只下发行包，不下载源码；Gitee 对不存在的下载路径会返回 `200` + 一段 JSON，所以按 zip 魔数 `PK` 校验内容，并校验 SHA256）。
 
-它会：下载指定版本的发布包（默认 `v2.6`）→ 解压到 `C:\Program Files\ServerCoreManager` → 解除「来自 Internet」的文件锁定 → **询问服务器版本档位** → 安装 `scm` 一行命令。
+安装器会：下载指定版本的发布包（默认 `v3.0`）→ 解压到 `C:\Program Files\ServerCoreManager` → 解除「来自 Internet」的文件锁定 → **询问服务器版本档位** → 安装 `scm` 一行命令（默认写入 `%SystemRoot%\System32\scm.cmd`，优先调用工具目录的 `scm.exe`）→ 配置终端入口提示（设 `SCM_NO_CONSOLE_PROMPT=1` 可跳过）。
 
 装完之后，**在任意目录输入 `scm` 回车**就能打开图形界面（首次会像 `sconfig` 一样弹一次提权确认）。
 
@@ -352,8 +353,10 @@ irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/m
 ```powershell
 $env:SCM_DEST = 'D:\SCM'      # 改安装目录
 $env:SCM_NO_COMMAND = '1'     # 不装 scm 命令
-$env:SCM_VERSION = 'v2.6'     # 指定发布版本（两个仓库用同一个 tag）
+$env:SCM_VERSION = 'v3.0'     # 指定发布版本（两个仓库用同一个 tag）
 $env:SCM_TIER = 'auto'        # 服务器版本档位：auto / modern / legacy / old，设置后跳过交互
+$env:SCM_NO_PROMPT = '1'      # 非交互模式
+$env:SCM_NO_CONSOLE_PROMPT = '1'  # 不写终端入口提示
 irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 | iex
 ```
 
@@ -365,13 +368,18 @@ irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 |
 | 2 | `legacy` | 2012 R2 / 2016：隐藏 FOD / WAC 相关页面 |
 | 3 | `old` | 2008 R2：在上一档基础上把存储写操作设为只读 |
 
-脚本会按当前 build 给出建议默认值；升级时沿用上次选择，不会重复询问。非交互场景（管道、计划任务、`-NoPrompt`）自动使用 `auto`。选择结果写入 `state\ui-settings.json`，首次启动向导不会再问一遍。
+安装器会按当前 build 给出建议默认值；升级时沿用上次选择，不会重复询问。非交互场景（管道、计划任务、`--no-prompt` 或 `SCM_NO_PROMPT=1`）自动使用 `auto`。选择结果写入 `state\ui-settings.json`，首次启动向导不会再问一遍。
 
-也可以先把 [install.ps1](install.ps1) 存成文件，再按 UTF-8 读进来跑，这样能直接传参（不要直接 `.\install.ps1`：Windows PowerShell 5.1 会按 ANSI 读无 BOM 文件，中文会破坏语法）：
+也可以先把 [install.ps1](install.ps1) 存成文件，再按 UTF-8 读进来跑（不要直接 `.\install.ps1`：Windows PowerShell 5.1 会按 ANSI 读无 BOM 文件，中文会破坏语法）：
 
 ```powershell
-& ([scriptblock]::Create((Get-Content .\install.ps1 -Raw -Encoding UTF8))) -Dest 'D:\SCM' -NoCommand
-& ([scriptblock]::Create((Get-Content .\install.ps1 -Raw -Encoding UTF8))) -Dest 'D:\SCM' -Tier old -NoPrompt
+# 环境变量方式（与 irm | iex 等价）
+$env:SCM_DEST = 'D:\SCM'; $env:SCM_NO_COMMAND = '1'
+& ([scriptblock]::Create((Get-Content .\install.ps1 -Raw -Encoding UTF8)))
+
+# 或者直接运行 Rust 安装器（完整参数用 -- 开头；--local-zip 可完全离线安装）
+.\scm-install.exe --dest 'D:\SCM' --tier old --no-prompt
+.\scm-install.exe --local-zip .\ServerCoreManager.zip --dest 'D:\SCM'
 ```
 
 > **重复执行等于升级**：只覆盖程序文件，不会动你已有的程序列表（`launcher\programs.json`）、日志和断点状态。
@@ -388,24 +396,27 @@ irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 |
 
 ```
 ServerCoreManager.zip
-├─ 一键运行.bat              ← 双击入口，自动提权后打开图形界面
-├─ 打开命令行菜单.bat        ← 喜欢命令行的话走这个（15 项两级菜单）
-├─ 安装一行命令.bat          ← 把 scm 装进 PATH
-├─ Start-GuiReadyApp.ps1     ← 统一入口（默认 GUI，-Console 走菜单）
-├─ Start-GuiReady.ps1        ← 命令行菜单
-├─ Install-GuiReadyCommand.ps1
-├─ Resume-GuiReadyPipeline.ps1
-├─ install.ps1 / pack.ps1 / LICENSE / README*
-├─ gui\    ← PowerShell 版界面（GuiReady.GuiApp.ps1 主界面 + 动作清单 + 动作执行器 + 各 runner）
-├─ ui\     ← 原生 C# 界面源码（csc 现场编译成 ui\bin\ScmUi.exe，启动器优先用它）
-├─ lib\    ← 全部能力模块 + catalog.json 兼容档案
-├─ store\  ← 应用商店精选清单（catalog.json，24 条）
-├─ setup\console\ ← 终端美化用的 Oh My Posh 主题（字体与 exe 首次美化时按需下载）
-└─ launcher\ ← RDP 会话用的轻量面板（可作为登录 Shell 替代 explorer.exe）
+├─ 一键运行.bat              ← 双击入口（调用 scm.exe；无参数打开图形界面，自动提权）
+├─ 打开命令行菜单.bat        ← 调用 scm.exe menu（Rust 交互菜单）
+├─ 安装一行命令.bat          ← 调用 scm-install.exe --command-menu（安装 / 卸载 scm 一行命令）
+├─ scm.exe                   ← 统一入口（Rust：图形界面启动器 / 交互菜单 / CLI / 动作 / 清单校验）
+├─ scm-install.exe           ← Rust 安装器（也可单独运行，支持 --command-menu）
+├─ ui\bin\ScmUi.exe          ← C# 原生界面
+├─ ui\bin\scm_core.dll       ← Rust 核心库（界面通过 P/Invoke 调用）
+├─ install.ps1 / pack.ps1 / Sign-GuiReady.ps1 / Setup-LegacyPrereq.* / LICENSE / README* / RELEASE_NOTES.md
+├─ lib\catalog.json          ← 程序兼容档案（原 PowerShell 能力模块已移除）
+├─ launcher\                 ← 程序列表 programs.json + 启动图形界面.bat（RDP 轻量面板 / 登录 Shell 入口）
+├─ setup\console\            ← 终端美化用的主题与文本素材（字体与 exe 首次美化时按需下载）
+├─ setup\dll\                ← 桌面体验 DLL 备用素材
+├─ store\                    ← 应用商店精选清单（catalog.json，24 条）
+├─ scripts\                  ← 脚本库用户脚本（仍为 PowerShell）
+└─ docs\                     ← 文档素材
 ```
 
 > 解压后如果 PowerShell 拒绝执行脚本，是压缩包带了「来自 Internet」标记。命令行安装会自动解除；手工解压的话在目录里跑一次：
 > `Get-ChildItem -Recurse *.ps1 | Unblock-File`
+>
+> 发布包**不再包含** `gui\`（PowerShell 版界面与 29 个 runner）和 `lib\*.ps1`（PowerShell 能力模块）；界面与后端全部由 `ui\bin\ScmUi.exe` + `ui\bin\scm_core.dll` + `scm.exe` 承担。
 
 ---
 
@@ -430,7 +441,7 @@ ServerCoreManager.zip
 
 | 变量 | 作用 |
 |---|---|
-| `SCM_MIRROR_GITHUB` | 把 `https://github.com` 前缀换成你的镜像（`install.ps1` 下载发布包也用它） |
+| `SCM_MIRROR_GITHUB` | 把 `https://github.com` 前缀换成你的镜像（`install.ps1` 引导下载 `scm-install.exe`、安装器下载发布包都可用） |
 | `SCM_MIRROR_GITEE` | 换一个 Gitee 基址（默认 `https://gitee.com/orangearc655743/server-core-manager`） |
 | `SCM_MIRROR_TUNA` | 清华镜像基址（默认 `https://mirrors.tuna.tsinghua.edu.cn`） |
 | `SCM_MIRROR_DOTNET` | 替换 `https://builds.dotnet.microsoft.com/dotnet` 前缀（内网 .NET 源） |
@@ -489,11 +500,13 @@ scm-term   # 或直接跑工具
 
 LSA 机密写入（密码不以明文落注册表）→ 真实重启 → 自动登录为 `console` 会话 → GUI 自检完整通过（整屏截图非黑占比 98.2%）。
 
-### 启动性能（优化前后对比）
+### 启动性能（旧版 PowerShell 界面时期的优化对照）
+
+> 本节记录的是旧版 PowerShell 界面时期的实测数据，保留作历史对照；该界面与 PowerShell 后端已移除。当前是 C# 原生界面 + Rust 核心（`ui\bin\ScmUi.exe` + `ui\bin\scm_core.dll`），不再有 PowerShell 宿主启动成本，数据与快照查询由 Rust 核心直接返回（毫秒级），也不再为每次查询拉起 PowerShell 子进程。
 
 界面启动时最容易踩的坑是「同步探测」：环境探测要跑 DISM、组件扫描、.NET/会话/UAC 查询，
 在 Server Core 上**一次要 5~6.5 秒**，跑在界面线程上就会「窗口出来了但点不动」。
-现在探测改到独立子进程，分两次回填卡片（先组件推断值、后 DISM 精确值），并保留上次结果做秒显缓存。
+旧版界面把探测改到独立子进程，分两次回填卡片（先组件推断值、后 DISM 精确值），并保留上次结果做秒显缓存；同样的异步回填思路保留在 C# 界面里，但数据改由 Rust 核心提供。
 
 | 场景 | 优化前 | 优化后 |
 |---|---|---|
@@ -503,15 +516,15 @@ LSA 机密写入（密码不以明文落注册表）→ 真实重启 → 自动�
 | 卡片出数据 | 等探测跑完（5 s 后一次性） | 约 2 s 出 6 张，DISM 的 FOD 精确值约 5 s 补上 |
 | 第二次及以后启动 | 同样等 5 s | 先用上次结果秒显，后台静默刷新 |
 
-窗口从启动到出现约 2.9 s，拆开看：PowerShell 宿主启动 ~0.75 s（固定成本）、创建全部控件 ~0.83 s、
-显示 + Shown 处理 ~0.7 s —— 这部分已经接近 PowerShell + WinForms 的下限，所以没有再往下压。
+旧版 PowerShell 界面窗口从启动到出现约 2.9 s，拆开看：PowerShell 宿主启动 ~0.75 s（固定成本）、创建全部控件 ~0.83 s、
+显示 + Shown 处理 ~0.7 s —— 这部分已经接近 PowerShell + WinForms 的下限，所以没有再往下压。当前 C# 原生界面不再有 PowerShell 宿主这一项成本。
 
 > 想自己看启动明细：设 `SCM_BOOT_TRACE=1` 再启动，各阶段耗时（毫秒）会追加到 `state\boot-trace.txt`。
 > 后台探测的原始结果在 `state\probe.json`（本次）与 `state\env-cache.json`（上次完整结果）。
 
-### 全功能实测（36 个页面 + 按策略 151-200 个动作）
+### 全功能实测（37 个页面 + 按策略 151–189 个动作）
 
-界面布局用一套反射脚手架把页面在 **1240×820** 与 **1024×700** 两种尺寸下逐页显示，并审计整棵控件树：**越界 0 处、重叠 0 处**。动作清单直接由 `Run-GuiReadyActions.ps1 -Mode list` 读出 —— 原生界面、动作执行器、无头执行共用同一份定义。v2.4 恢复的 8 个系统页面沿用 v2.2 的布局代码（当年审计同样为 0 越界），「设置」页与它们同一套基类。
+界面布局用一套反射脚手架把页面在 **1240×820** 与 **1024×700** 两种尺寸下逐页显示，并审计整棵控件树：**越界 0 处、重叠 0 处**。动作清单由 Rust 核心的 `actions_catalog.rs`（207 条）统一提供 —— C# 界面、动作执行器、CLI 共用同一份定义（原 PowerShell 版动作清单已移除）。v2.4 恢复的 8 个系统页面沿用 v2.2 的布局代码（当年审计同样为 0 越界），「设置」页与它们同一套基类。
 
 诊断工具 / 软件与权限 / 报告中心三页的读取路径也逐视图跑过：监听端口 71 条、进程 120 条、进程快照、软件清单 295 条、SMB 授权 21 条、NTFS ACL、报告列表 38 个文件。本轮新增的 21 条动作（网络诊断 / 进程分析 / 软件管理 / 共享与权限 / 维护窗口 / 报告中心 / 批量文件）全部通过动作执行器实跑：端口扫描 / DNS / 连通性 / 进程快照 / 软件导出 / 报告打包 / 进程结束为真跑，SMB 授权、NTFS 设置、维护窗口、报告任务为预览或即时撤销。
 
@@ -551,8 +564,8 @@ LSA 机密写入（密码不以明文落注册表）→ 真实重启 → 自动�
 
 ### GUI 能力自检
 
-- **PowerShell 版界面**自带 `-SelfTest` 与 `-LayoutDump`：前者核对页面/卡片/按钮数量（并会用后台探测产出的 JSON 再渲染一遍卡片，验证数据往返没问题），后者把控件树的真实坐标打出来并标出越界。
-- **原生界面**没有内置这两个开关（它更快，也更容易用反射脚手架直接审计）：测试脚本把 `ui\bin\ScmUi.exe` 当程序集加载、创建主窗口、逐页 `ShowPage`，统计每页的越界与重叠，并在进程内直接调用页面方法验证视图切换。两条路都用于确认「界面真的渲染出来了」，而不只是「进程还在」。
+- **界面能力自检（动作 `guitest`）**：由 Rust 核心执行，真的在交互会话里创建 WinForms/WPF 窗口、可选启动记事本 / MMC / 性能监视器，并抓图做像素统计，给出「GUI 可用 / 不可用」的结论；可在「环境补全」页按钮或「全部功能 → 探测与诊断 → GUI 能力自检」运行（原 `lib\GuiReady.GuiTest.ps1` 的能力已迁入 Rust）。
+- **自检 / 布局诊断参数已随旧界面移除**：旧版 PowerShell 界面的 `-SelfTest` / `-LayoutDump`（以及 `--powershell-gui`、`SCM_FORCE_PS_GUI`）不再提供，`scm.exe gui` 收到这些参数会提示并安全跳过，**不再回退 PowerShell 界面**。C# 原生界面的布局审计由开发期测试脚本完成：把 `ui\bin\ScmUi.exe` 当程序集加载、创建主窗口、逐页 `ShowPage`，统计每页的越界与重叠，并在进程内验证视图切换。
 
 ---
 
@@ -564,21 +577,21 @@ LSA 机密写入（密码不以明文落注册表）→ 真实重启 → 自动�
 
 > **谁能写工具目录，谁就能拿到管理员/SYSTEM 权限。**
 
-因为工具目录里所有东西都会以高权限被执行：`lib\` `gui\` 下的脚本由提权后的界面拉起；`logs\elevated\worker-*.ps1` 注册成 SYSTEM 计划任务执行；`bin\scm-welcome.cmd` 被 cmd 的 `AutoRun` 挂在**每个** cmd 窗口上。
+因为工具目录里所有东西都会以高权限被执行：`scm.exe` / `scm-install.exe` / `ui\bin\ScmUi.exe` / `ui\bin\scm_core.dll` 与 `scripts\` 下的 PowerShell 用户脚本；`logs\elevated\worker-*.cmd`（如 WAC 安装）会注册成 SYSTEM 计划任务执行并在结束后清理；`scm-welcome.cmd` 被 cmd 的 `AutoRun` 挂在**每个** cmd 窗口上。旧版 `gui\` `lib\` PowerShell 后端已移除。
 
-因此做了三件事：
+因此做了这些事：
 
-1. **启动时检查工具目录权限**：只要发现普通用户/`Authenticated Users` 等非管理员主体对工具目录有写权限，就在日志里用醒目格式报出来，并弹一次提示，建议移到 `C:\Program Files\ServerCoreManager`（或按日志里给出的 `icacls` 命令收紧）。
-2. **提权 worker 目录自动回退**：工具目录安全时用 `logs\elevated\`；不安全时改用 `%ProgramData%\ServerCoreManager\elevated`（默认 ACL 只有管理员与 SYSTEM 能写）。
-3. **worker 目录与文件都收紧 ACL**：去掉继承，只留 `SYSTEM` + `Administrators`（用固定 SID 写，不受系统语言影响）；worker 文件名带随机后缀，写完还会复核「文件够长 + 除管理员/SYSTEM 外没人能改」，不满足就**不注册**计划任务。
+1. **完整性自检检查工具目录权限**：`selfcheck` 动作会检查工具目录 ACL，发现普通用户 / `Authenticated Users` 等非管理员主体有写权限时明确报出，建议移到 `C:\Program Files\ServerCoreManager`（或按日志里提示的 `icacls` 收紧）。
+2. **提权 worker 用随机后缀并在跑完后清理**：SYSTEM worker（如 `logs\elevated\worker-WacInstall-*.cmd`）与对应日志 / 结果文件在动作结束后删除；注册计划任务用的临时 XML 写在 `%TEMP%` 并在注册后立即删除。
+3. **动作参数与日志边界**：动作参数只通过内存 JSON 传给 `scm_core.dll`，不落临时参数文件；动作输出写 `logs\gui-<动作>-<时间>.log`，任务记录与审计由 Rust 核心落盘。
 
 ### 敏感数据怎么处理
 
 | 数据 | 处理 |
 |---|---|
-| 开机自动登录的密码 | 默认写 **LSA 机密**（不落注册表明文）；只有显式选「注册表明文」才会写 `DefaultPassword`，且会警告该项目可被远程读取。落盘失败改走 SYSTEM 时用的临时脚本，**跑完立刻销毁** |
-| 动作参数（含密码） | GUI 把参数写成 `%TEMP%\gui-ready-*\args.json` 交给子进程；**runner 解析完立刻删文件**，GUI 在动作结束、读完输出后再删整个临时目录（双保险） |
-| 查询用的临时文件 | 商店/角色/仪表盘/安全/AI 的查询结果目录（`%TEMP%\gui-*`）在查询收尾时整目录删除 |
+| 开机自动登录的密码 | 默认写 **LSA 机密**（不落注册表明文）；只有显式选「注册表明文」才会写 `DefaultPassword`，且会警告该项目可被远程读取。LSA 写入失败时 Rust 核心直接报错并给出回退建议，不再生成临时脚本 |
+| 动作参数（含密码） | C# 界面把参数 JSON 通过内存传给 Rust 核心（`scm_action_start`），不再写成 `%TEMP%\gui-ready-*\args.json`；动作临时目录 `%TEMP%\scm-ui-action-*` 在动作结束后删除 |
+| 查询用的临时文件 | 数据查询由 Rust 核心在进程内完成、结果 JSON 直接返回；原 PowerShell 查询宿主的 `%TEMP%\gui-*` 结果目录已随 PowerShell 后端移除 |
 | DeepSeek API Key | 只检测环境变量是否存在，**从不写入任何文件**；提示用户自己 `setx` |
 
 ### 远程内容与命令执行
@@ -586,7 +599,7 @@ LSA 机密写入（密码不以明文落注册表）→ 真实重启 → 自动�
 | 场景 | 做法 |
 |---|---|
 | 下载安装脚本（Chocolatey 本体） | 先落盘再执行（不用 `iex`）；**默认只接受 https**，非 https 必须显式 `-AllowInsecure` 才会继续并打警告；下载后检查内容像不像 PowerShell 脚本（大小 + 关键字），不像就拒绝执行；实际地址（含重定向）打进日志 |
-| 包名 / 搜索词 / 服务名等外部输入 | 一律走 **JSON 参数文件或 argv 数组**，不做命令行字符串拼接（Windows 下 `Start-Process` 不会自动加引号，拼引号是注入入口）；包名额外做字符集校验（只允许 `A-Za-z0-9._+-`） |
+| 包名 / 搜索词 / 服务名等外部输入 | 一律走 **JSON 请求或 argv 数组**，不做命令行字符串拼接（Windows 下命令行拼接是注入入口）；包名额外做字符集校验（只允许 `A-Za-z0-9._+-`） |
 | `npm install -g`（dsh-TUI 依赖） | 只执行安装命令；**不替用户放开**依赖的 install/postinstall 脚本（npm 11+ 默认拦截），而是把后果与确切的补救命令打印出来 |
 | `choco install <包>` | 会执行**第三方包的安装脚本（管理员身份）**——这是包管理器的固有风险，所以所有安装类动作都支持「仅预览」，先看清要执行什么再跑 |
 | 一键美化终端 | 只往 `HKCU`（当前用户）写控制台外观，`AutoRun` 与 `PATH` 里的启动器都带引号写入；任何一步失败都保留备份可还原 |
@@ -594,13 +607,13 @@ LSA 机密写入（密码不以明文落注册表）→ 真实重启 → 自动�
 
 ### 签名与完整性校验
 
-工具本身也要能被验证 —— 否则"以管理员身份执行自己目录里的脚本"这件事就没有任何保险。现在提供三层：
+工具本身也要能被验证 —— 否则"以管理员身份执行自己目录里的程序与脚本"这件事就没有任何保险。现在提供三层：
 
 | 层 | 做什么 | 怎么用 |
 |---|---|---|
-| **发布包哈希** | `pack.ps1` 打包时算出 zip 的 SHA256，生成 `ServerCoreManager.zip.sha256` 侧车文件 | 用户对照发布页里的 SHA256；`install.ps1` 也会**自动取这个侧车**校验，不一致就**中止且不解压** |
-| **文件清单** | 打包时生成 `manifest.sha256`（包内每个代码/配置文件的 SHA256），随包分发 | 解压后执行 `powershell -ExecutionPolicy Bypass -File Sign-GuiReady.ps1 -Verify`，能看出哪个文件被改过；GUI 每次启动也会自动核对一次并在日志里报警 |
-| **脚本签名** | `Sign-GuiReady.ps1` 用 Authenticode 给包内 .ps1 签名（PowerShell 原生，不需要 Windows SDK） | 用户可用 `Get-AuthenticodeSignature` 看签名；签名被破坏（改文件）会直接显示不匹配 |
+| **发布包哈希** | `pack.ps1` 打包时算出 `ServerCoreManager.zip` / 版本化 zip 与 `scm-install.exe` 的 SHA256，生成 `.sha256` 侧车文件 | 用户对照发布页里的 SHA256；`install.ps1` 会**自动取 `scm-install.exe.sha256` 校验安装器**，`scm-install.exe` 再校验发布包侧车，不一致就**中止且不解压** |
+| **文件清单** | 打包时由 `scm.exe manifest create` 生成 `manifest.sha256`（包内代码/配置/PowerShell 资产与 `ui\bin\ScmUi.exe` 等文件的 SHA256），随包分发 | 解压后执行 `powershell -ExecutionPolicy Bypass -File Sign-GuiReady.ps1 -Verify`（内部调用 `scm.exe manifest verify`）或直接 `scm.exe manifest verify <目录>`，能看出哪个文件被改过；C# 界面每次启动也会自动核对一次并在日志里报警 |
+| **脚本签名** | `Sign-GuiReady.ps1` 用 Authenticode 给包内 .ps1 签名（PowerShell 原生，不需要 Windows SDK），签名后调用 `scm.exe manifest create` 重建清单 | 用户可用 `Get-AuthenticodeSignature` 看签名；签名被破坏（改文件）会直接显示不匹配。exe/dll 目前依赖发布包哈希与文件清单校验 |
 
 **发版时（维护者）**：
 
@@ -609,7 +622,7 @@ LSA 机密写入（密码不以明文落注册表）→ 真实重启 → 自动�
 .\Sign-GuiReady.ps1 -CreateSelfSigned -Subject 'CN=ServerCoreManager'
 
 # 用证书存储里的证书签名（或 -PfxPath .\签名\证书.pfx，密码读环境变量 SCM_PFX_PASSWORD）
-.\pack.ps1 -Version v1.2.1 -Sign -Thumbprint <证书指纹>
+.\pack.ps1 -Version v3.0 -Sign -Thumbprint <证书指纹>
 ```
 
 `pack.ps1 -Sign` 的顺序是**先签名 → 再生成清单 → 最后打包**。顺序反了的话，签名会改掉文件哈希，用户侧校验就会误报"文件被改过"。
@@ -618,7 +631,7 @@ LSA 机密写入（密码不以明文落注册表）→ 真实重启 → 自动�
 
 > **自签名证书只能证明"这份包没被改过"，不能证明"是谁发的"**：在别人的机器上会显示"签名有效但证书不受信任"，需要把那台机器导入 `.cer`（受信任的根证书颁发机构）才会变成"有效"。对外分发建议用受信任 CA 的代码签名证书；本项目目前**没有**受信任 CA 的证书。
 >
-> `签名\` 目录里那两个 .cmd 是给 **.exe** 用的 signtool 交互式包装（`makecert` → `certmgr` → `cert2spc` → `pvk2pfx` → `signtool` + wosign 时间戳），需要 Windows SDK；本项目发布的是 .ps1 + zip，所以走上面的原生链路。**同一个 .pfx 两边都能用** —— 将来要签 .exe 仍可用它们（路径里带 `签名\` 的那个）。同目录的 `krnln.fnr` / `shell.fne` 是易语言支持库，与签名无关。
+> 需要 Windows SDK 的 signtool 包装脚本（`makecert` → `certmgr` → `cert2spc` → `pvk2pfx` → `signtool` + 时间戳）不在当前发布链路里；本项目发布的是 exe/dll + PowerShell 资产 + zip，所以走上面的原生链路（签名覆盖包内 .ps1）。**同一个 .pfx 将来要签 .exe 仍可复用**。
 
 ### 关于 `irm ... | iex` 这种安装方式
 
@@ -638,17 +651,18 @@ iex (Get-Content -Raw -Encoding UTF8 .\install.ps1)
 > 想传参数就这样调用：
 
 ```powershell
-$sb = [scriptblock]::Create((Get-Content -Raw -Encoding UTF8 '.\install.ps1')); & $sb -Dest 'D:\SCM' -NoCommand
+$env:SCM_DEST = 'D:\SCM'; $env:SCM_NO_COMMAND = '1'
+$sb = [scriptblock]::Create((Get-Content -Raw -Encoding UTF8 '.\install.ps1')); & $sb
 ```
 
-`install.ps1` 会校验下载到的包是不是真 zip（魔数 `PK`），并**校验 SHA256**：设了 `SCM_EXPECT_SHA256` 就用你给的哈希，否则自动取 `<包>.sha256` 侧车；两者都没有时会明确提示"本次未校验来源"并把本次哈希打出来供比对。内网镜像可以用 `SCM_MIRROR_*` 环境变量指向你自己的源。
+`install.ps1` 先校验下载到的 `scm-install.exe`（可执行文件头 + `.sha256` 侧车，或 `SCM_EXPECT_SHA256`），再由 `scm-install.exe` 下载发布包并校验 zip 魔数 `PK` 与 SHA256：设了 `SCM_EXPECT_SHA256` 就用你给的哈希，否则自动取 `<包>.sha256` 侧车；两者都没有时会明确提示"本次未校验来源"并把本次哈希打出来供比对。内网镜像可以用 `SCM_MIRROR_*` 环境变量指向你自己的源。
 
 ### 还没做 / 做不到的
 
 - **没有受信任 CA 的代码签名证书**：签名链路已经通了（`Sign-GuiReady.ps1`），但用自签名证书只能证明"没被改过"，不能证明"是谁发的"。拿到正式证书后直接 `pack.ps1 -Sign -Thumbprint <指纹>` 即可，不需要改代码。
-- **发布页的 SHA256 仍需人工核对**：`install.ps1` 会自动校验侧车文件，但侧车本身也是从同一处下载的 —— 真正可信的根是**你自己从发布页抄下的 SHA256**（用 `SCM_EXPECT_SHA256` 传给它）。
+- **发布页的 SHA256 仍需人工核对**：`install.ps1` 与 `scm-install.exe` 会自动校验侧车文件，但侧车本身也是从同一处下载的 —— 真正可信的根是**你自己从发布页抄下的 SHA256**（用 `SCM_EXPECT_SHA256` 传给它）。
 - **安装目录只查了 ACL 可写性，没查所有权（owner）**：极端情况下 owner 可以改 ACL 再写文件，还需要补一层 owner 校验。
-- **提权计划任务跑完不删任务定义**（脚本/日志/结果文件已清理），排查时可以用 `Get-ScheduledTask GuiReady*` 看。
+- **提权计划任务异常中断时可能留下任务定义**：WAC 安装的 `GuiReadyElevated-WacInstall` 及 worker / 日志 / 结果文件正常结束时会删除；若中途被杀，排查可用 `Get-ScheduledTask GuiReady*` 查看。
 
 ---
 
@@ -657,12 +671,15 @@ $sb = [scriptblock]::Create((Get-Content -Raw -Encoding UTF8 '.\install.ps1')); 
 | 项目 | 要求 |
 |---|---|
 | 系统 | 目标：**Windows Server 2008 R2 SP1 及以上**（2008 R2 / 2012 / 2012 R2 / 2016 / 2019 / 2022 / 2025 Core）。**只有 2022 Core 做过完整实测**；2019 以下版本（2008 R2 / 2012 / 2012 R2 / 2016）的兼容路径已实现但**未在真机验证**。不支持 2008 SP2 及更早（装不了 WMF 5.1） |
-| PowerShell | 5.1 或更高（2016+ 系统自带；2008 R2 / 2012 / 2012 R2 用安装包里的 `Setup-LegacyPrereq.cmd` 装 WMF 5.1） |
+| 运行时 | Rust 核心（`scm.exe` / `scm-install.exe` / `ui\bin\scm_core.dll`）使用 **Rust 1.77.2 + 静态 CRT**，无需安装 VC++ 运行库；C# 界面 `ui\bin\ScmUi.exe` 需要 .NET Framework 4.x（现代 Windows 自带；2008 R2 由 `Setup-LegacyPrereq.cmd` 安装 .NET Framework 4.6.2 与 WMF 5.1） |
+| PowerShell | 5.1 或更高，仅用于 2008 R2 前置（`Setup-LegacyPrereq.cmd`）、脚本库（`scripts\*.ps1`）、终端美化助手（`scm-term.cmd` / `Set-ScmConsoleFont.ps1`）以及 `install.ps1` / `pack.ps1` / `Sign-GuiReady.ps1`；**主程序后端与界面不再依赖 PowerShell** |
 | 权限 | 管理员（补环境、装 WAC、写 LSA 都要求） |
 | 磁盘 | 建议 C: 至少留 5 GB（FOD 包 + 组件） |
 | 网络 | 装 FOD 需要能访问 Windows Update；离线环境可以用 FOD ISO 配 `-Source` 走本地源 |
 
 > **2019 以下未经真机验证**：目前只有 Windows Server 2022 Core（build 20348.2700）做过完整实测。2008 R2 / 2012 / 2012 R2 / 2016 的兼容路径（`netsh` / 防火墙 COM / 计划任务 COM / `net user` / WMI 只读存储）已经实现，但没有验收，不保证功能可用。
+>
+> **2008 R2 兼容性说明**：Rust 核心与安装器按 **Rust 1.77.2 静态 CRT + Win7 基线 API** 设计以兼容 2008 R2+（不依赖 VC++ 运行库、不依赖 PowerShell 执行后端），但仍**建议在真机验证后再投产**。
 >
 > **2008 R2 前置**：默认只有 PowerShell 2.0 / .NET 3.5。安装包里带了 `Setup-LegacyPrereq.cmd`（管理员运行），会装 .NET Framework 4.6.2 与 WMF 5.1，装完必须重启；该脚本同样未在真机验证。2008 R2 上存储页只读，FOD / WAC / 补全 DLL 相关页面自动隐藏。
 
@@ -691,10 +708,13 @@ $sb = [scriptblock]::Create((Get-Content -Raw -Encoding UTF8 '.\install.ps1')); 
 这是预期内的。缺主题服务组件，见「已知限制」第 2 条。
 
 **Q：`scm` 提示找不到工具入口？**
-工具目录被移动或改名了。重新跑一次目录里的 `安装一行命令.bat`（`.cmd` 里写死了工具路径）。
+工具目录被移动或改名了。重新跑一次目录里的 `安装一行命令.bat`（或 `scm-install.exe --command-menu`；生成的 `.cmd` 里写死了工具目录的 `scm.exe` 路径）。
 
 **Q：PowerShell 报「无法加载文件，未对文件进行数字签名」？**
-包带了「来自 Internet」标记。执行 `Get-ChildItem <工具目录> -Recurse *.ps1 | Unblock-File`。命令行安装方式会自动处理这一步。
+这只会影响包内的 PowerShell 资产（脚本库 `scripts\*.ps1`、终端美化助手、2008 R2 前置脚本、`pack.ps1` / `Sign-GuiReady.ps1`），主程序 `scm.exe` / `ScmUi.exe` / `scm_core.dll` 不受影响。包带了「来自 Internet」标记；执行 `Get-ChildItem <工具目录> -Recurse *.ps1 | Unblock-File`。命令行安装方式会自动处理这一步。
+
+**Q：旧版 PowerShell 界面 / `ScmCli.ps1` / `GuiReady.*.ps1` 去哪了？**
+后端与界面已全面迁移到 Rust + C#，旧版 PowerShell 界面、回退界面、`gui\` 与 `lib\` 下的 PowerShell 模块以及 `Start-GuiReady*.ps1` / `ScmCli.ps1` / `Install-GuiReadyCommand.ps1` / `Resume-GuiReadyPipeline.ps1` / `launcher\Start-Launcher.ps1` 均已删除或移除；对应能力改由 `scm.exe`、`ui\bin\ScmUi.exe` 与 `ui\bin\scm_core.dll` 提供。仅保留脚本库、终端美化助手、2008 R2 前置与打包/签名脚本等 PowerShell 资产。
 
 **Q：Windows Admin Center 装完访问不了？**
 先跑「Windows Admin Center → 状态检查」。两个关键点：**入口是 `/shell/` 而不是根路径**（根路径返回 403 是登录页的正常状态码，不是坏了）；自签名证书需要在浏览器里选择「继续访问」。
@@ -707,23 +727,44 @@ $sb = [scriptblock]::Create((Get-Content -Raw -Encoding UTF8 '.\install.ps1')); 
 ## 目录结构
 
 ```
-├─ 一键运行.bat                 双击入口（自动提权 → 图形界面）
-├─ 打开命令行菜单.bat           旧的控制台菜单入口
-├─ 安装一行命令.bat             把 scm 装进 PATH
-├─ Start-GuiReadyApp.ps1        统一入口（无参数开 GUI；带 `scm <verb>` 参数走 CLI）
-├─ ScmCli.ps1                   命令行分发（status / metrics / backup / run …）
-├─ Start-GuiReady.ps1           15 项两级控制台菜单
-├─ Install-GuiReadyCommand.ps1  一行命令的安装器
-├─ Resume-GuiReadyPipeline.ps1  跨重启断点续跑
-├─ install.ps1                  命令行一行安装（远程拉取发布包；校验 PK 魔数 + SHA256）
-├─ pack.ps1                     打包发布（生成 manifest.sha256 与 <zip>.sha256；-Sign 顺便签名）
-├─ Sign-GuiReady.ps1            签名 / 生成清单 / 校验（-CreateSelfSigned 造证书，-Verify 只校验）
-├─ 签名\                        给 .exe 用的 signtool 包装脚本（需 Windows SDK；本项目用不到）
-│
+├─ 一键运行.bat                 双击入口（调用 scm.exe；自动提权 → 图形界面）
+├─ 打开命令行菜单.bat           控制台菜单入口（调用 scm.exe menu）
+├─ 安装一行命令.bat             一行命令安装 / 卸载（调用 scm-install.exe --command-menu）
+├─ scm.exe                      统一入口（Rust，core\build.ps1 会复制到根目录）：
+│                               GUI 启动器 / 交互菜单 / CLI / 动作执行 / manifest 校验
+├─ scm-install.exe              Rust 安装器（Release 资产，也是 install.ps1 的引导目标）
+├─ install.ps1                  命令行一行安装引导（下载并校验 scm-install.exe 后执行）
+├─ pack.ps1                     打包发布（构建 Rust 核心 + C# 界面；生成 manifest.sha256 与 .sha256 侧车）
+├─ Sign-GuiReady.ps1            签名 / 生成清单 / 校验（清单由 scm.exe manifest 完成；-CreateSelfSigned 造证书，-Verify 只校验）
+├─ Setup-LegacyPrereq.ps1/.cmd  2008 R2 前置（.NET Framework 4.6.2 + WMF 5.1）
 ├─ manifest.sha256              发布包里的完整性清单（打包时生成，逐个文件 SHA256）
-├─ ui\                          原生界面（C#，csc 现场编译）
-│   ├─ Shell.cs                 主窗口：标题栏 / 侧栏 / 27 页宿主 / 日志栏 / 退出即开终端
-│   ├─ Pages.cs, Pages2.cs      总览 / 环境 / 日志 / 任务 / 程序 / 档案 / 角色 / 安全 / 工具 / 美化 / 审计 / 远程 / 关于
+│
+├─ core\                        Rust 工作区（Rust 1.77.2，静态 CRT，兼容 Server 2008 R2+）
+│   ├─ Cargo.toml / rust-toolchain.toml / .cargo\config.toml（+crt-static）
+│   ├─ build.ps1                构建并复制 scm.exe / scm-install.exe 到根目录、scm_core.dll 到 ui\bin
+│   └─ crates\
+│       ├─ scm-sys\             Win32 API / 进程 / 动态加载 / 时间等底层封装
+│       ├─ scm-core\            Rust 核心库（scm_core.dll）+ scm.exe
+│       │   └─ src\
+│       │       ├─ main.rs      scm.exe 入口（gui / menu / CLI / manifest / action / invoke）
+│       │       ├─ lib.rs       C ABI（scm_invoke / scm_action_start|status|cancel / scm_free）与 runner 分发
+│       │       ├─ cli.rs       命令行（status / metrics / alerts / backup / update / run / tools / certs / drivers / startup / batch / scripts）
+│       │       ├─ launcher.rs  图形界面启动器 + 交互菜单（提权、启动 ui\bin\ScmUi.exe）
+│       │       ├─ actions.rs / actions_catalog.rs  207 个动作清单与执行器（任务记录 / 审计 / 日志）
+│       │       ├─ probe.rs, monitor.rs, store.rs, role.rs, security.rs, runtime.rs, database.rs, ops.rs
+│       │       ├─ maint.rs, metrics.rs, batch.rs, diag.rs, remote.rs, reports.rs, software.rs, scripts.rs
+│       │       ├─ logs.rs, files.rs, legacy.rs, programs.rs, plugins.rs, tasks.rs, catalog.rs, dsh.rs
+│       │       ├─ selfupdate.rs, integrity.rs, ctx.rs
+│       │       ├─ actions\    actions 各分类实现（core_setup / apps / sys_actions / ops_actions / misc_actions）
+│       │       └─ sys\        accounts / firewall / network / notify / roletools / services / storage / systasks / update
+│       └─ scm-install\         Rust 安装器（--dest/--tier/--no-prompt/--local-zip 等；--command-menu）
+│
+├─ ui\                          C# 原生界面源码（用系统自带 .NET Framework 的 csc.exe 编译）
+│   ├─ Shell.cs                 主窗口：标题栏 / 侧栏 / 37 页宿主 / 日志栏 / 退出即开终端
+│   ├─ NativeCore.cs            P/Invoke 调用 ui\bin\scm_core.dll（scm_invoke / scm_action_*）
+│   ├─ Bridge.cs                界面 ↔ Rust 核心的数据桥（后台线程调用）
+│   ├─ Actions.cs               动作层：启动 Rust 动作、增量读日志、取消
+│   ├─ Pages.cs, Pages2.cs      总览 / 环境 / 程序 / 档案 / 角色 / 安全 / 工具 / 美化 / 审计 / 远程 / 关于等页面
 │   ├─ ToolsPage.cs             SCM附属（附属工具下载：GitHub / Gitee 发行包）
 │   ├─ MaintPage.cs             系统维护（证书 / 驱动 / 启动项 / 备份）
 │   ├─ MetricsPage.cs           监控告警（性能历史 / 规则 / 事件 / 维护窗口）
@@ -736,102 +777,39 @@ $sb = [scriptblock]::Create((Get-Content -Raw -Encoding UTF8 '.\install.ps1')); 
 │   ├─ RuntimePage.cs           运行库
 │   ├─ DatabasePage.cs          数据库（含建库 / 还原）
 │   ├─ OpsPage.cs               自动化（守护 / 计划 / 备份 / 巡检 / 下载）
+│   ├─ LegacyPage.cs            老版本工具箱（2012 R2 / 2008 R2 兼容功能）
 │   ├─ SysPage.cs               系统管理页面的公共骨架（表 + 多个视图 + CSV 导出）
-│   ├─ SysPages.cs              角色工具 / 通知（与 WAC 重复的页面已从导航移除，类保留未注册）
+│   ├─ SysPages.cs              系统管理页（系统更新 / 网络 / 账户 / 服务 / 防火墙 / 存储 / 计划任务 / 角色工具 / 通知）
 │   ├─ ActionConsole.cs         全部功能（动作台）+「高级」弹窗
-│   ├─ Bridge.cs                界面 ↔ PowerShell runner 的 JSON 桥
 │   ├─ Theme.cs, Draw.cs, Controls.cs, Table.cs, Dialog.cs, Backdrop.cs …
-│   └─ build-ui.ps1             用系统自带 csc.exe 编译（自动补 UTF-8 BOM）
-├─ gui\
-│   ├─ GuiReady.GuiApp.ps1      主界面（含 -SelfTest / -LayoutDump 诊断开关）
-│   ├─ GuiReady.Actions.ps1     200 个动作的清单（按版本策略显示 151-200 条）
-│   ├─ GuiReady.Ui.ps1          设计系统：Token 组件 + 子进程查询宿主 + 列表行
-│   ├─ Run-GuiReadyAction.ps1   动作执行器（子进程运行，界面不卡）
-│   ├─ Run-GuiReadyStore.ps1    商店查询（子进程里查源状态 / 搜索，结果写 JSON）
-│   ├─ Run-GuiReadyRole.ps1     角色查询（子进程里读角色/功能清单，结果写 JSON）
-│   ├─ Run-GuiReadyMonitor.ps1  监控采集（子进程里取 CPU/内存/磁盘/服务/事件）
-│   ├─ Run-GuiReadySecurity.ps1 安全审计（子进程里跑 10 项基线检查）
-│   ├─ Run-GuiReadyRuntime.ps1  运行库（列表 / 安装 / 切换 / 卸载 / PATH）
-│   ├─ Run-GuiReadyDatabase.ps1 数据库（状态 / 初始化 / 服务 / 备份 / 建库 / 还原）
-│   ├─ Run-GuiReadyOps.ps1      自动化（守护 / 计划 / 备份 / 巡检 / 下载）
-│   ├─ Run-GuiReadySys.ps1      系统管理（角色工具 / 通知；其余与 WAC 重复的 runner 仅保留兼容）
-│   ├─ Run-GuiReadyPlugins.ps1  附属工具（清单 / 本地状态 / GitHub + Gitee 下载）
-│   ├─ Run-GuiReadyMetrics.ps1  性能历史 / 告警 / 事件
-│   ├─ Run-GuiReadyMaint.ps1    证书 / 驱动 / 启动项 / 备份
-│   ├─ Run-GuiReadyBatch.ps1    多机批量采集 / 执行 / 装包 / 上传下载 / 分发脚本
-│   ├─ Run-GuiReadyScripts.ps1  脚本库（列表 / 预览 / 执行）
-│   ├─ Run-GuiReadyDiag.ps1     网络与进程诊断（端口 / DNS / 连通性 / 抓包 / 进程）
-│   ├─ Run-GuiReadySoftware.ps1 软件清单 / 卸载 / SMB / NTFS
-│   ├─ Run-GuiReadyReports.ps1  报告中心（列表 / 打包 / 发送 / 每日任务）
-│   ├─ Run-GuiReadyIntegrity.ps1 启动时的文件清单核对
-│   ├─ Run-GuiReadyDsh.ps1      dsh-TUI 依赖检查（含 npm 实查包名）
-│   └─ Run-GuiReadyProbe.ps1    环境探针（子进程里查环境，卡片不再卡界面）
+│   ├─ build-ui.ps1             用系统自带 csc.exe 编译（自动补 UTF-8 BOM）
+│   └─ bin\                     构建产物：ScmUi.exe + scm_core.dll（发布包从这里取；不进仓库）
+│
+├─ lib\
+│   └─ catalog.json             程序兼容档案（旧 PowerShell 能力模块已移除）
+│
+├─ launcher\
+│   ├─ programs.json            程序列表
+│   └─ 启动图形界面.bat         RDP 轻量面板 / 登录 Shell 入口（调用 ..\scm.exe gui）
 │
 ├─ setup\
-│   └─ console\                 终端美化用的主题（字体与 exe 首次美化时按需下载）
+│   ├─ console\                 终端美化素材（主题 *.omp.json、scm-term.cmd、scm-welcome.cmd、Set-ScmConsoleFont.ps1；字体与 exe 首次按需下载）
+│   └─ dll\                     桌面体验 DLL 备用素材（amd64 / x86）
 │
 ├─ store\
 │   └─ catalog.json             应用商店精选清单（24 条，含兼容性凭据）
 │
-├─ scripts\                     脚本库（带 @scm-* 元数据，可预览 / 校验后执行）
+├─ scripts\                     脚本库（PowerShell 用户脚本，带 @scm-* 元数据，可预览 / 校验后执行）
 │   ├─ cleanup-temp.ps1         清理临时目录与 CBS 日志
 │   ├─ collect-diagnostics.ps1  收集诊断包到 reports
 │   ├─ reset-network.ps1        重置 Winsock / TCPIP
 │   ├─ check-disk.ps1           磁盘健康 + chkdsk /scan
 │   └─ export-inventory.ps1     导出软件 / 硬件 / 网络清单
 │
-├─ lib\
-│   ├─ GuiReady.Common.ps1      日志、权限、JSON 报告、SYSTEM 提权计划任务
-│   ├─ GuiReady.Detect.ps1      环境探测（只读）
-│   ├─ GuiReady.PeInspect.ps1   PE 静态预检（架构/子系统/.NET/Electron 特征）
-│   ├─ GuiReady.Fod.ps1         官方 App Compatibility FOD 安装
-│   ├─ GuiReady.DotNet.ps1      .NET 运行时 zip 免安装补齐
-│   ├─ GuiReady.AutoLogon.ps1   自动登录（LSA 机密，密码不落明文）
-│   ├─ GuiReady.RdpFix.ps1      RDP 修复与登录 Shell 设置
-│   ├─ GuiReady.Wac.ps1         Windows Admin Center 安装与状态
-│   ├─ GuiReady.Console.ps1     终端美化（Nerd Font + Oh My Posh + Fastfetch，含一键还原）
-│   ├─ GuiReady.GuiTest.ps1     GUI 能力自检 + 窗口截图取证
-│   ├─ GuiReady.Pipeline.ps1    一键流程
-│   ├─ GuiReady.Catalog.ps1     程序兼容档案读取
-│   ├─ GuiReady.Package.ps1     应用商店：包管理器检测 / 搜索 / 安装 / 卸载
-│   ├─ GuiReady.Role.ps1        角色与功能：能力探测 / 列表 / 安装 / 移除
-│   ├─ GuiReady.Monitor.ps1     系统监控：快照采集（只读）+ 服务控制
-│   ├─ GuiReady.Security.ps1    安全合规：10 项基线检查 + 有限的自动修复
-│   ├─ GuiReady.Integrity.ps1   完整性：文件清单（SHA256）+ 脚本签名校验 + 目录权限汇总
-│   ├─ GuiReady.Runtime.ps1     运行库：多版本解压 / junction current / PATH
-│   ├─ GuiReady.Database.ps1    数据库：解压 / 初始化 / 服务 / 建库 / 备份 / 还原
-│   ├─ GuiReady.Ops.ps1         自动化：守护 / 计划任务 / 备份 / 巡检 / BITS 下载
-│   ├─ GuiReady.Update.ps1      Windows Update（检查 / 安装 / 历史 / 自动更新策略）
-│   ├─ GuiReady.Network.ps1     网络：网卡 / IP / DNS / 路由
-│   ├─ GuiReady.Accounts.ps1    本地用户 / 组 / 登录会话
-│   ├─ GuiReady.Services.ps1    服务：启停 / 启动类型 / 失败恢复 / 依赖
-│   ├─ GuiReady.Firewall.ps1    防火墙规则与端口
-│   ├─ GuiReady.Storage.ps1     磁盘 / 卷 / 卷影副本 / Windows Server Backup
-│   ├─ GuiReady.SysTasks.ps1    系统计划任务
-│   ├─ GuiReady.RoleTools.ps1   Hyper-V / IIS / 打印 / SMB 共享
-│   ├─ GuiReady.Notify.ps1      通知（SMTP / Webhook / DPAPI 密码）
-│   ├─ GuiReady.Plugins.ps1     附属工具清单 / 双线路下载 / 解压替换
-│   ├─ GuiReady.TasksPlus.ps1   通用计划任务助手（采样 / 告警 / 备份）
-│   ├─ GuiReady.Metrics.ps1     性能历史 / 告警规则 / 事件订阅
-│   ├─ GuiReady.Maintenance.ps1 证书 / 驱动 / 启动项 / 系统状态备份
-│   ├─ GuiReady.Batch.ps1       多机批量采集 / 执行 / 装包 / 上传下载 / 分发脚本
-│   ├─ GuiReady.ScriptLib.ps1   脚本库（元数据 / 预览 / 执行）
-│   ├─ GuiReady.NetDiag.ps1     网络诊断（端口 / DNS / 代理 / 连通性 / pktmon）
-│   ├─ GuiReady.Proc.ps1        进程分析（列表 / 树 / 详情 / 快照 / 结束）
-│   ├─ GuiReady.Software.ps1    软件清单 / 静默卸载 / 导出
-│   ├─ GuiReady.Perms.ps1       SMB 共享授权 / NTFS ACL / 有效权限
-│   ├─ GuiReady.Reports.ps1     报告中心（列表 / 打包 / 发送 / 每日任务）
-│   ├─ GuiReady.Cli.ps1         命令行分发（status / metrics / backup / run …）
-│   ├─ GuiReady.Dsh.ps1         DeepSeek Harness：依赖检测 / 安装 / 启动
-│   ├─ GuiReady.Diag.ps1        排障采集
-│   ├─ GuiReady.Matrix.ps1      版本适配矩阵
-│   ├─ GuiReady.PhaseB.ps1      阶段 B（IDD 远程渲染）指引
-│   ├─ GuiReady.Command.ps1     一行命令
-│   ├─ GuiReady.GuiShell.ps1    非官方 Gui-Shell 路线（已判定不可行）
-│   └─ catalog.json             程序兼容档案（带实测证据）
-│
-└─ launcher\                    RDP 会话用的轻量面板 + 程序列表存储
+└─ docs\                        文档与支持作者素材
 ```
+
+> **旧版 PowerShell 已移除**：`gui\` 下全部 `.ps1`（PowerShell 界面与 29 个 runner）、`lib\*.ps1`（仅保留 `lib\catalog.json`）、根目录 `Start-GuiReadyApp.ps1` / `Start-GuiReady.ps1` / `ScmCli.ps1` / `Resume-GuiReadyPipeline.ps1` / `Install-GuiReadyCommand.ps1`、`launcher\Start-Launcher.ps1` 都已删除；对应能力由 `core\` 的 Rust 模块与 `ui\*.cs` 实现。`web\` 是独立的历史网页面板目录，不在 `pack.ps1` 的发布内容里。
 
 > 运行时会自动创建 `logs\`（日志）、`reports\`（JSON 报告与截图）、`state\`（断点状态）、`payload\`（下载的安装包），这些都不进仓库。
 
@@ -840,14 +818,15 @@ $sb = [scriptblock]::Create((Get-Content -Raw -Encoding UTF8 '.\install.ps1')); 
 ## 卸载
 
 ```powershell
-# 1) 卸掉一行命令
-& 'C:\Program Files\ServerCoreManager\Install-GuiReadyCommand.ps1' -Uninstall
+# 1) 卸掉一行命令：运行目录里的「安装一行命令.bat」（scm-install.exe --command-menu）选 [2] 卸载
+#    工具只删除自己生成的命令文件（默认 %SystemRoot%\System32\scm.cmd）
+.\scm-install.exe --command-menu
 
 # 2) 删掉安装目录即可（工具本身不写注册表，除了下面这一项）
 Remove-Item 'C:\Program Files\ServerCoreManager' -Recurse -Force
 ```
 
-如果你开过**自动登录**，请先在工具里把它关掉（「会话与登录 → 自动登录 → 关闭」），否则会在注册表和 LSA 里留下自动登录配置。
+如果你开过**自动登录**，请先在工具里把它关掉（「会话与登录 → 自动登录 → 关闭」），否则会在注册表和 LSA 里留下自动登录配置。如果装过**终端美化**，建议先在「终端美化」页点「一键还原」再删目录（它会清掉 `HKCU` 里的控制台外观与 `scm-term` 命令）。
 
 已经装过的 **App Compatibility FOD 不会**被卸载（它是系统组件）。要卸掉：
 

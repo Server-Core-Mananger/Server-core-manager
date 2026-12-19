@@ -1,0 +1,3 @@
+[target.x86_64-pc-windows-msvc]
+# 静态链接 CRT：Windows Server 2008 R2 不需要装 VC++ 运行库即可运行
+rustflags = ["-C", "target-feature=+crt-static"]

@@ -71,7 +71,7 @@
 
 ```
 Server-core-manager/
-├─ gui/ launcher/ lib/ setup/ ...        # 现有主程序
+├─ core/ ui/ launcher/ lib/ setup/ ...   # 现有主程序（旧 gui/ PowerShell 后端已移除，见 README 目录结构）
 ├─ TUI_TOOL/
 │  ├─ README.md                          # 新增：附属工具索引
 │  ├─ Terminal/                          # 真实源码（原样保留）
@@ -253,7 +253,8 @@ jobs:
 /TUI_TOOL/Terminal/     @Server-Core-Mananger
 /TUI_TOOL/craftdock/    @Server-Core-Mananger
 /TUI_TOOL/TuiMonitor/   @Server-Core-Mananger
-/gui/                   @Server-Core-Mananger
+/core/                  @Server-Core-Mananger
+/ui/                    @Server-Core-Mananger
 ```
 
 `.github/ISSUE_TEMPLATE/bug.yml`（提交后人工补 `tool/*` 标签）：

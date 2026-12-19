@@ -1,14 +1,16 @@
 @echo off
-REM ===========================================================================
-REM  KEEP THIS FILE ASCII-ONLY, AND KEEP THE LINE ENDINGS AS CRLF.
-REM  This is only a shim; the elevation logic lives in the PowerShell entry point
-REM  (see the header of the GUI launcher .bat for the full reasoning).
-REM  cmd.exe parses .bat with the process OEM code page (936 on zh-CN) and needs
-REM  CRLF endings; non-ASCII text or LF-only endings make it run fragments of
-REM  comment/echo lines as commands. Chinese text belongs in the .ps1 files.
-REM ===========================================================================
+REM One-word command installer shim (Rust installer does the real work).
+REM Keep this file ASCII-only with CRLF line endings.
 setlocal
 cd /d "%~dp0"
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Install-GuiReadyCommand.ps1" -Interactive
+if not exist "%~dp0scm-install.exe" (
+  echo.
+  echo [ERROR] scm-install.exe not found in "%~dp0"
+  echo         Build it with:  powershell -File core\build.ps1
+  echo.
+  pause
+  exit /b 1
+)
+"%~dp0scm-install.exe" --command-menu
 if errorlevel 1 ( pause )
 endlocal

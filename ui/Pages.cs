@@ -24,14 +24,11 @@ namespace ScmUi
         private int _thCpu = 90;
         private int _thMem = 90;
         private int _thDisk = 90;
-        // 实时刷新：PowerShell 版是 5 秒一轮，C# 版最初只在进页面时取一次，
-        // 结果就是「数字不动、趋势永远一条直线」。
-        private readonly Timer _timer = new Timer { Interval = 5000 };
+        // 实时刷新：与 WebUI 保持一致，每秒一轮（指标 + 趋势 + 快照）。
+        private readonly Timer _timer = new Timer { Interval = 1000 };
         private bool _refreshing;
-        // 快照（服务 / 事件 / 进程）比 metrics 重得多：进页取一次，之后每 12 轮
-        // 轻量采样（60 秒）补一次，也可以手动点「刷新」。
+        // 快照（服务 / 事件 / 进程）也是进程内采集；慢机器上上一轮没结束时跳过，避免重叠。
         private bool _snapBusy;
-        private int _ticks;
         private int _view;                    // 0=关键服务 1=最近事件 2=占用进程
         private string _svcSig = "";
         private readonly List<Dictionary<string, object>> _services = new List<Dictionary<string, object>>();
@@ -43,7 +40,7 @@ namespace ScmUi
         {
             Key = "monitor";
             TitleText = "总览";
-            Subtitle = "CPU / 内存 / 磁盘 / 关键服务的实时快照，数据每 5 秒刷新一次。";
+            Subtitle = "CPU / 内存 / 磁盘 / 关键服务的实时监控，数据每秒刷新。";
             Glyph = "monitor";
             Accent = Theme.AccentOf("monitor");
 
@@ -54,7 +51,7 @@ namespace ScmUi
 
             string[][] stats =
             {
-                new[] { "CPU 占用", "—",  "#409EFF", "8 核 · 采样 1s" },
+                new[] { "CPU 占用", "—",  "#409EFF", "采样 1s · 本机实时" },
                 new[] { "内存占用", "—",  "#22D3EE", "物理内存占用率" },
                 new[] { "系统盘",   "—",  "#FBBF24", "系统盘已用" },
                 new[] { "关键服务", "—",  "#34D399", "WinRM · LanmanServer" }
@@ -107,8 +104,7 @@ namespace ScmUi
             _timer.Tick += (s, e) =>
             {
                 RefreshMetrics();
-                _ticks++;
-                if (_ticks % 12 == 0) LoadSnapshot(false);   // 60 秒补一次快照
+                LoadSnapshot(false);
             };
         }
 
@@ -419,7 +415,6 @@ namespace ScmUi
             LoadThresholds();
             RefreshMetrics();
             LoadSnapshot(false);   // 服务 / 事件 / 进程跟着进页刷新一次
-            _ticks = 0;
             _timer.Start();
         }
 
@@ -477,7 +472,7 @@ namespace ScmUi
         }
 
         // 边沿检测：只有「跨过阈值」和「回落」各记一条，
-        // 否则每 5 秒采样一次会把运行日志刷满同一句告警。
+        // 否则每秒采样一次会把运行日志刷满同一句告警。
         private void CheckAlert(string name, double value, int threshold)
         {
             if (value < 0 || threshold < 1) return;
@@ -493,10 +488,9 @@ namespace ScmUi
                 Log("[OK] " + name + " 已回落至 " + value.ToString("0.0") + "%（阈值 " + threshold + "%）");
         }
 
-        // 优先用本机已有的 pstop / htop / btm，没有就用内置 scm-top（零依赖）
+        // 优先用本机已有的 pstop / htop / btm
         private void OpenTui()
         {
-            string builtin = System.IO.Path.Combine(Bridge.Root, @"gui\GuiReady.TuiMonitor.ps1");
             string exe = "";
             foreach (var name in new[] { "pstop", "htop", "btm" })
             {
@@ -525,18 +519,7 @@ namespace ScmUi
                     Log("[OK] 已打开 TUI 监控: " + exe);
                     return;
                 }
-                if (!System.IO.File.Exists(builtin))
-                {
-                    Log("[WARN] 找不到内置 TUI 监控脚本: " + builtin);
-                    return;
-                }
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName = "powershell.exe",
-                    Arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + builtin + "\"",
-                    UseShellExecute = true
-                });
-                Log("[OK] 未找到 pstop / htop / btm，已打开内置 TUI 监控（scm-top，按 q 退出）");
+                Log("[WARN] 未找到 pstop / htop / btm；可在「程序管理」里添加 scm-top 或使用命令行 `scm status`。");
             }
             catch (Exception ex)
             {

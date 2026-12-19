@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -17,18 +16,18 @@ namespace ScmUi
     }
 
     // ============================================================
-    // 动作层：界面只负责“点一下”，真正的系统改动仍由 Run-GuiReadyAction.ps1 在子进程里做。
-    // 这里补上 PowerShell 版 GUI 已经有的三件事：
-    //   1. 任务编号（先给界面看，进程启动后用同一个编号落盘）
-    //   2. 边跑边把日志尾部喂回主界面的运行日志栏（不读整个文件，只增量读新字节）
-    //   3. 取消（taskkill /T 连子进程一起收掉）
-    // 同一时间只允许一个动作 —— 和 PowerShell 版一致，避免两个动作同时改系统。
+    // 动作层：界面只负责“点一下”，真正的执行由 Rust 核心（scm_core.dll）在后台线程完成。
+    // 任务记录、审计、日志落盘都由 Rust 负责；这里只做：
+    //   1. 任务编号（界面先看到，Rust 用同一个 Id 落盘）
+    //   2. 增量读取日志文件喂回界面运行日志栏
+    //   3. 取消（通知 Rust 标记取消）
+    // 同一时间只允许一个动作。
     // ============================================================
     internal static class Actions
     {
         private sealed class Run
         {
-            public Process Proc;
+            public string NativeRunId;
             public ActionRunResult Result;
             public string TempDir;
             public DateTime Start;
@@ -38,7 +37,6 @@ namespace ScmUi
         private static readonly object Gate = new object();
         private static Run _run;
 
-        // 后台线程触发；订阅方自己切回 UI 线程
         public static event Action Changed;
 
         public static bool Busy
@@ -56,7 +54,6 @@ namespace ScmUi
             get { lock (Gate) return _run == null ? "" : _run.Result.JobId; }
         }
 
-        // 返回 false 表示已有动作在跑（调用方应提示用户）
         public static bool RunAction(string actionId, Dictionary<string, object> args,
                                      Action<string> onLine, Action<ActionRunResult> onDone,
                                      Action<string> onFail, string retryOf = "")
@@ -87,37 +84,15 @@ namespace ScmUi
             {
                 Directory.CreateDirectory(logDir);
                 Directory.CreateDirectory(tempDir);
-                string argsFile = Path.Combine(tempDir, "args.json");
-                string json = "{}";
-                if (args != null && args.Count > 0)
-                    json = new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(args);
-                File.WriteAllText(argsFile, json, new UTF8Encoding(true));
 
-                var sb = new StringBuilder();
-                sb.Append("-NoProfile -ExecutionPolicy Bypass -File \"")
-                  .Append(Path.Combine(root, @"gui\Run-GuiReadyAction.ps1")).Append('"');
-                sb.Append(" -Action ").Append(actionId);
-                sb.Append(" -ArgsFile \"").Append(argsFile).Append('"');
-                sb.Append(" -LogFile \"").Append(result.LogPath).Append('"');
-                sb.Append(" -JobId ").Append(jobId);
-                if (!string.IsNullOrEmpty(retryOf)) sb.Append(" -RetryOf ").Append(retryOf);
-
-                var psi = new ProcessStartInfo
-                {
-                    FileName = "powershell.exe",
-                    Arguments = sb.ToString(),
-                    CreateNoWindow = true,
-                    UseShellExecute = false,
-                    WindowStyle = ProcessWindowStyle.Hidden,
-                    WorkingDirectory = root
-                };
-
-                var proc = Process.Start(psi);
-                if (proc == null) throw new Exception("无法启动动作进程");
+                var native = NativeCore.ActionStart(actionId, args, result.LogPath, jobId, retryOf);
+                if (native == null) throw new Exception("Rust 核心（scm_core.dll）未加载，无法执行动作");
+                if (!Bridge.Bool(native, "ok", false))
+                    throw new Exception(Bridge.Str(native, "message", "Rust 动作执行器启动失败"));
 
                 run = new Run
                 {
-                    Proc = proc,
+                    NativeRunId = Bridge.Str(native, "runId"),
                     Result = result,
                     TempDir = tempDir,
                     Start = DateTime.Now
@@ -126,7 +101,7 @@ namespace ScmUi
                 {
                     if (_run != null)
                     {
-                        try { proc.Kill(); } catch { }
+                        try { NativeCore.ActionCancel(run.NativeRunId); } catch { }
                         throw new Exception("已有动作在运行：" + _run.Result.ActionId);
                     }
                     _run = run;
@@ -144,12 +119,11 @@ namespace ScmUi
             return true;
         }
 
-        // 后台线程：增量读日志 + 等进程退出
+        // 后台线程：轮询 Rust 动作状态 + 增量读日志
         private static void Pump(Run run, Action<string> onLine, Action<ActionRunResult> onDone,
                                  Action<string> onFail)
         {
             if (run == null) return;
-
             long pos = 0;
             var pending = new StringBuilder();
             string error = "";
@@ -157,20 +131,25 @@ namespace ScmUi
             {
                 while (true)
                 {
-                    bool exited;
-                    try { exited = run.Proc.HasExited; }
-                    catch { exited = true; }
                     pos = ReadNewLines(run.Result.LogPath, pos, pending, onLine);
-                    if (exited) break;
-                    Thread.Sleep(140);
+                    var st = NativeCore.ActionStatus(run.NativeRunId);
+                    if (st == null)
+                    {
+                        error = "Rust 动作状态读取失败";
+                        break;
+                    }
+                    if (!Bridge.Bool(st, "running", false))
+                    {
+                        run.Result.ExitCode = (int)Bridge.Num(st, "exitCode", -1);
+                        run.Result.Seconds = Bridge.Num(st, "seconds", (DateTime.Now - run.Start).TotalSeconds);
+                        break;
+                    }
+                    Thread.Sleep(120);
                 }
-                try { run.Proc.WaitForExit(); } catch { }
                 ReadNewLines(run.Result.LogPath, pos, pending, onLine);
                 if (pending.Length > 0) { Emit(onLine, pending.ToString()); pending.Length = 0; }
-
-                try { run.Result.ExitCode = run.Proc.ExitCode; }
-                catch { run.Result.ExitCode = -1; }
-                run.Result.Seconds = (DateTime.Now - run.Start).TotalSeconds;
+                if (run.Result.Seconds <= 0)
+                    run.Result.Seconds = (DateTime.Now - run.Start).TotalSeconds;
             }
             catch (Exception ex)
             {
@@ -178,7 +157,6 @@ namespace ScmUi
             }
             finally
             {
-                try { run.Proc.Dispose(); } catch { }
                 lock (Gate) { _run = null; }
                 try { Directory.Delete(run.TempDir, true); } catch { }
                 Raise();
@@ -229,7 +207,6 @@ namespace ScmUi
         private static void Emit(Action<string> onLine, string line)
         {
             if (onLine == null || string.IsNullOrEmpty(line)) return;
-            // PowerShell 写的日志文件带 UTF-8 BOM，第一行会粘上 \uFEFF
             line = line.TrimStart('\uFEFF');
             if (line.Length == 0) return;
             try { onLine(line); } catch { }
@@ -241,26 +218,7 @@ namespace ScmUi
             lock (Gate) run = _run;
             if (run == null) return;
             run.Canceled = true;
-            int pid = 0;
-            try { pid = run.Proc.Id; } catch { }
-            if (pid <= 0) return;
-            // 只杀 powershell 会留下 DISM / 安装程序子进程，必须带 /T
-            try
-            {
-                var psi = new ProcessStartInfo
-                {
-                    FileName = "taskkill.exe",
-                    Arguments = "/PID " + pid + " /T /F",
-                    CreateNoWindow = true,
-                    UseShellExecute = false,
-                    WindowStyle = ProcessWindowStyle.Hidden
-                };
-                Process.Start(psi);
-            }
-            catch
-            {
-                try { run.Proc.Kill(); } catch { }
-            }
+            NativeCore.ActionCancel(run.NativeRunId);
         }
 
         private static void Raise()

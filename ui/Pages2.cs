@@ -2726,7 +2726,7 @@ namespace ScmUi
             string[][] rows =
             {
                 new[] { "作者：", "mmm" },
-                new[] { "版本：", "v2.6　构建 " + BuildStamp() },
+                new[] { "版本：", "v3.0　构建 " + BuildStamp() },
                 new[] { "GitHub：", "https://github.com/Server-Core-Mananger/Server-core-manager" },
                 new[] { "官网：", "https://server-core-mananger.github.io/" }
             };

@@ -72,12 +72,17 @@ function Say {
 Write-Host ''
 Write-Host ('== Sign-GuiReady ==  目录: ' + $Root)
 
-# 加载公共模块与完整性模块（清单 + 校验 + 目录权限检查都靠它们）
-$common    = Join-Path (Join-Path $Root 'lib') 'GuiReady.Common.ps1'
-if (Test-Path -LiteralPath $common) { . $common }
-$integrity = Join-Path (Join-Path $Root 'lib') 'GuiReady.Integrity.ps1'
-$haveIntegrity = Test-Path -LiteralPath $integrity
-if ($haveIntegrity) { . $integrity }
+# Rust 核心（清单生成/校验都在 scm.exe 里）
+$scm = ''
+foreach ($cand in @(
+    (Join-Path $Root 'scm.exe'),
+    (Join-Path $PSScriptRoot 'scm.exe'),
+    (Join-Path $PSScriptRoot 'core\target\release\scm.exe'),
+    (Join-Path $PSScriptRoot 'core\target\debug\scm.exe')
+)) {
+    if (Test-Path -LiteralPath $cand) { $scm = $cand; break }
+}
+$haveIntegrity = [bool]$scm
 
 # ---------------------------------------------------------------- 生成自签名证书
 if ($CreateSelfSigned) {
@@ -153,17 +158,11 @@ function Get-PfxCert {
 # ---------------------------------------------------------------- 校验模式
 if ($Verify) {
     if (-not $haveIntegrity) {
-        Write-Host '找不到 lib\GuiReady.Integrity.ps1，无法校验。' -ForegroundColor Red
+        Write-Host '找不到 scm.exe（Rust 核心），请先运行 core\build.ps1 或确认安装包完整。' -ForegroundColor Red
         exit 1
     }
-    Show-GuiReadyIntegrityReport
-    $rep = Get-GuiReadyIntegrityReport -Root $Root
-    switch ($rep.Verdict) {
-        'ok'   { exit 0 }
-        'info' { exit 0 }
-        'warn' { exit 2 }
-        default { exit 1 }
-    }
+    & $scm manifest verify $Root
+    exit $LASTEXITCODE
 }
 
 # ---------------------------------------------------------------- 签名
@@ -226,11 +225,13 @@ Write-Host ('签名结果: 成功 {0}，失败 {1}' -f $okCount, $failCount) -Fo
 # ---------------------------------------------------------------- 重建清单（必须在签名之后）
 if ($haveIntegrity) {
     $man = Join-Path $Root 'manifest.sha256'
-    $n = New-GuiReadyManifest -Root $Root -OutFile $man
-    Say ('已重建清单: {0}  （{1} 个文件）' -f $man, $n) 'Green'
-    $t = Test-GuiReadyManifest -Root $Root
-    Say ('清单自检: {0}' -f $(if ($t.Ok) { '一致' } else { ('不一致（改了 {0}、缺 {1}、多 {2}）' -f $t.Modified.Count, $t.Missing.Count, $t.Extra.Count) })) `
-        $(if ($t.Ok) { 'Green' } else { 'Red' })
+    $out = & $scm manifest create $Root $man
+    Say ([string]$out) 'Green'
+    & $scm manifest verify $Root | Out-Null
+    $okVerify = ($LASTEXITCODE -eq 0)
+    Say ('清单自检: ' + $(if ($okVerify) { '一致' } else { '不一致' })) $(if ($okVerify) { 'Green' } else { 'Red' })
+} else {
+    Say '找不到 scm.exe（Rust 核心），未重建完整性清单。' 'Yellow'
 }
 
 Write-Host ''

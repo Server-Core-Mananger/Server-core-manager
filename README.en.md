@@ -16,6 +16,8 @@ Two installation methods:  (1) one-line command   (2) zip package
 
 - [The problem](#the-problem)
 - [How it works](#how-it-works)
+- [Architecture (C# native UI + Rust core)](#architecture-c-native-ui--rust-core)
+- [Repository layout](#repository-layout)
 - [Features](#features)
 - [Install (1) one-line command](#install-1-one-line-command)
 - [Install (2) zip package](#install-2-zip-package)
@@ -59,28 +61,61 @@ After the FOD is applied, 15 key components appear, including:
 
 Components are tracked in three groups, 51 in total: core baseline 21, FOD-provided 7, and **desktop-experience exclusive 23**. Even after the FOD, **4 of those 23 remain missing** (`twinui.dll`, `themeservice.dll`, `themeui.dll`, `DispBroker.dll`) — which is exactly why the scenarios in [Known limitations](#known-limitations) still do not work.
 
+### Architecture (C# native UI + Rust core)
+
+- **Rust workspace (`core\`)**: Rust 1.77.2 with static CRT (`+crt-static`), designed against Win7-baseline APIs so the binaries run on Server 2008 R2+ without the VC++ redistributable. 2008 R2 / 2012 / 2012 R2 / 2016 are still untested on real hardware — verify on real machines before production use.
+  - `core\crates\scm-core` builds **`scm.exe`** (unified entry: GUI launcher, interactive menu, CLI, actions, manifest) and **`scm_core.dll`** (all runner endpoints plus the 207-action catalog/executor with task records, append-only audit and logs).
+  - `core\crates\scm-install` builds **`scm-install.exe`** (Rust installer; same environment variables/options as the old `install.ps1`, plus `--command-menu`).
+  - `core\crates\scm-sys` wraps Win32 / process / COM / dynamic-loading helpers.
+- **C# native UI (`ui\`)**: `ui\bin\ScmUi.exe` is compiled from `ui\*.cs` with the .NET Framework `csc.exe`. `NativeCore.cs` calls `scm_core.dll` through P/Invoke; `Bridge.cs` / `Actions.cs` no longer start PowerShell. The old PowerShell UI and its fallback UI were removed.
+- **No PowerShell backend**: all `gui\*.ps1` (PowerShell UI + 29 runners), `lib\*.ps1`, `Start-GuiReadyApp.ps1`, `Start-GuiReady.ps1`, `ScmCli.ps1`, `Resume-GuiReadyPipeline.ps1`, `Install-GuiReadyCommand.ps1` and `launcher\Start-Launcher.ps1` were removed; only `lib\catalog.json` remains under `lib\`. PowerShell 5.1 is still used by the 2008 R2 prerequisite script, the script library (`scripts\*.ps1`), terminal beautification helpers (`setup\console\scm-term.cmd`, `Set-ScmConsoleFont.ps1`) and maintenance scripts (`install.ps1` bootstrap, `pack.ps1`, `Sign-GuiReady.ps1`).
+
+### Repository layout
+
+```
+core\              Rust workspace: crates\scm-core (scm.exe + scm_core.dll), scm-install, scm-sys
+ui\                C# native UI sources; bin\ holds ScmUi.exe + scm_core.dll (build output)
+scm.exe            unified entry (built to the repo root by core\build.ps1)
+scm-install.exe    Rust installer (also the target that install.ps1 bootstraps)
+一键运行.bat       -> scm.exe (opens the GUI)
+打开命令行菜单.bat -> scm.exe menu
+安装一行命令.bat   -> scm-install.exe --command-menu
+install.ps1        minimal bootstrap: downloads and verifies scm-install.exe, then runs it
+pack.ps1           build Rust + UI and package (manifest.sha256 + .sha256 sidecars)
+Sign-GuiReady.ps1  signing / manifest verify (manifest work delegated to scm.exe manifest)
+lib\               catalog.json only
+launcher\          programs.json + 启动图形界面.bat (RDP / logon-shell entry -> ..\scm.exe gui)
+setup\             console beautification assets + fallback desktop DLLs
+scripts\           script library (PowerShell user scripts)
+store\             curated app catalog
+docs\              documentation
+```
+
 ---
 
 ## Features
 
-### GUI (4 pages + 7 status cards)
+### GUI (37 pages, C# native UI + Rust core, dark theme only)
 
-| Page | Contents |
+The self-drawn C# window (`ui\bin\ScmUi.exe`) is backed by `scm_core.dll`; all data, actions, task records, audit and logs come from Rust. Page visibility follows the version tier chosen at install/first run: **2019+** hides the 8 pages duplicated by Windows Admin Center plus the Legacy Toolbox (28 pages visible); **2012 R2–2016** hides the 4 FOD-dependent pages and shows the Legacy Toolbox; **2008 R2** additionally makes the storage page read-only.
+
+| Page(s) | Contents |
 |---|---|
+| **Overview** | 4 metric cards (CPU / memory / system disk / key services), key services with restart, recent system errors/warnings, top memory processes, 3 trend bars; refreshes every 5 seconds |
+| **App Store** | 24 curated apps in 9 categories, filters, search, batch install queue, import/export `packages.config`; offers to install Chocolatey automatically when no package manager is present |
 | **Environment** | 7 status cards (OS build / graphics components / render pipeline / .NET runtimes / logon sessions / UAC / Web management) plus one-click completion, re-scan, GUI self-test, verdict routing, auto-logon, Windows Admin Center |
-| **Software** | Add program, launch, edit launch arguments, persistent background launch, launch diagnostics, view compatibility profile, remove |
-| **Tools** | **20 system tool shortcuts**, automatically greyed out when the target is absent: Notepad, File Explorer, Command Prompt, PowerShell, Task Manager, MMC, Services, Device Manager, Disk Management, Task Scheduler, Local Users and Groups, Certificates, Windows Firewall, Registry Editor, Event Viewer, Performance Monitor, Resource Monitor, System Information, Hyper-V Manager, PowerShell ISE |
-| **More** | All **32 actions** in 7 groups |
+| **Role & Features / Security Baseline** | GUI wrapper for `Install-WindowsFeature` / `Uninstall-WindowsFeature`; 10 locally verifiable security baseline checks with evidence and safe auto-fixes |
+| **Program Management / Compatibility Catalog** | Add program, launch, edit launch arguments, persistent background launch, diagnostics, remove; measured compatibility profiles from `lib\catalog.json` and static PE classification |
+| **SCM Add-ons / Runtimes / Databases** | Download scterm / scm-top / Textm release packages (GitHub or Gitee); Node / Python / Go / Java / PHP / Bun version manager; PostgreSQL / MySQL install, service, backup, create/restore |
+| **System Tools / Terminal Beautification** | Local tool shortcuts (Notepad, Command Prompt, beautified terminal, MMC, Resource Monitor, System Info, PowerShell ISE); Nerd Font + Oh My Posh + Fastfetch + 6 themes + restore + optional PowerShell 7 |
+| **Legacy Toolbox** | Features for 2012 R2 / 2008 R2 (default on below 2019, toggleable): machine name, time zone, RDP, WinRM, firewall port, IP/DNS, auto-update, .NET 4.8 / WMF 5.1 / VC++ install, system info, tuning |
+| **System management** | Windows Update, Network, Diagnostic Tools (ports / processes / snapshots), Local Accounts, Services, Software & Permissions (uninstall / SMB / NTFS), Firewall, Storage & Backup, Scheduled Tasks, Role Tools (Hyper-V / IIS / print / SMB), Notifications, System Maintenance (certificates / drivers / startup / backups) |
+| **Operations** | Log Center, Monitoring & Alerts, Batch Management, Script Library, Report Center, Task Center, Automation (guards / scheduled plans / directory backups / port patrol / BITS download queue), Audit Log, Remote Hosts (WinRM / DPAPI credentials) |
+| **All Actions / Settings / About** | All actions by group with parameter forms and preview; version tier, visibility switches, GitHub/Gitee self-update; author/version/links and integrity self-check |
 
-### 32 actions, 7 groups
+### 207 actions, 46 groups
 
-- **One-click flows (5)** — full environment completion, resume after reboot, pipeline status, RDP repair, verdict routing
-- **Detection & diagnostics (5)** — environment scan, GUI capability self-test, static PE pre-check, launch diagnostics, troubleshooting bundle
-- **Program profiles (3)** — compatibility lookup, measured arguments, program list
-- **Provisioning (4)** — install App Compatibility FOD, portable .NET runtime, .NET Desktop Runtime, list installed frameworks
-- **Sessions & logon (8)** — auto-logon (enable / disable / status), session list, logon shell, persistent launch, RDP repair …
-- **Usage & tools (3)** — graphical launcher, Phase B guide, logs and reports
-- **Windows Admin Center (4)** — status check, one-click install & configure, service control, open UI
+The Rust catalog (`core\crates\scm-core\src\actions_catalog.rs`) contains **207 actions in 46 groups**; the version policy shows **151–189 actions / 37–41 groups** (2008 R2: 186 / 41). They cover one-click flows, detection & diagnostics (including real GUI capability self-test with screenshot evidence), program profiles, FOD / .NET / desktop DLL provisioning, App Store, runtimes, databases, roles & features, security & compliance, AI helper, sessions & logon, Windows Admin Center, configuration backup, remote ops, guards / scheduled plans / backups / port patrol / downloads, terminal beautification, Windows Update, network / accounts / services / firewall / storage / scheduled tasks, files & logs, role tools, notifications, SCM add-ons, metrics & alerts, certificates / drivers / startup / backups, batch management, network diagnostics, process analysis, software & permissions, maintenance windows, report center, script library and the Legacy Toolbox. Every action runs through the Rust executor with task records, append-only audit and logs.
 
 ### Windows Admin Center, one-click
 
@@ -110,13 +145,14 @@ When you add a program, the tool reads its PE header to classify it as .NET / El
 
 ## Install (1) one-line command
 
-In an **administrator** PowerShell:
+In an **administrator** PowerShell (Gitee is recommended from mainland China):
 
 ```powershell
 irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/main/install.ps1 | iex
+# or: irm https://gitee.com/orangearc655743/server-core-manager/raw/main/install.ps1 | iex
 ```
 
-It downloads the specified release package (default `v2.6`; GitHub Releases first, then Gitee Releases), extracts it to `C:\Program Files\ServerCoreManager`, clears the "from the Internet" file block, asks for the server version tier, and installs the `scm` command.
+`install.ps1` is now a **minimal bootstrap script**: it downloads the Rust installer `scm-install.exe` (GitHub Releases first, then Gitee Releases), verifies its executable header and `.sha256` sidecar (or `SCM_EXPECT_SHA256`), then runs it. `scm-install.exe` does the real work: downloads `ServerCoreManager.zip` (default `v3.0`; GitHub → Gitee, verifies `PK` magic + SHA256), extracts it to `C:\Program Files\ServerCoreManager`, clears the "from the Internet" file block, asks for the server version tier, installs the `scm` command (a `%SystemRoot%\System32\scm.cmd` shim calling the tool's `scm.exe`) and configures the terminal entry hints.
 
 Afterwards, **type `scm` in any directory** to open the GUI (it self-elevates once, exactly like `sconfig`).
 
@@ -125,14 +161,22 @@ To change defaults, use environment variables (`iex` cannot forward parameters):
 ```powershell
 $env:SCM_DEST = 'D:\SCM'      # change install directory
 $env:SCM_NO_COMMAND = '1'     # skip the scm command
-$env:SCM_VERSION = 'v2.6'     # release tag used by both GitHub and Gitee
+$env:SCM_VERSION = 'v3.0'     # release tag used by both GitHub and Gitee
+$env:SCM_TIER = 'auto'        # auto / modern / legacy / old; skips the prompt
+$env:SCM_NO_PROMPT = '1'      # non-interactive
 irm https://raw.githubusercontent.com/Server-Core-Mananger/Server-core-manager/main/install.ps1 | iex
 ```
 
-Or save [install.ps1](install.ps1) as a file and load it as UTF-8 so it accepts parameters directly (do not run `.\install.ps1` directly: Windows PowerShell 5.1 reads BOM-less files as ANSI, and the Chinese text can break parsing):
+Or save [install.ps1](install.ps1) as a file and load it as UTF-8 (do not run `.\install.ps1` directly: Windows PowerShell 5.1 reads BOM-less files as ANSI, and the Chinese text can break parsing). The script forwards everything to `scm-install.exe`, which can also be run directly:
 
 ```powershell
-& ([scriptblock]::Create((Get-Content .\install.ps1 -Raw -Encoding UTF8))) -Dest 'D:\SCM' -NoCommand
+# environment variables + bootstrap script
+$env:SCM_DEST = 'D:\SCM'; $env:SCM_NO_COMMAND = '1'
+& ([scriptblock]::Create((Get-Content .\install.ps1 -Raw -Encoding UTF8)))
+
+# or call the Rust installer directly (also supports --local-zip for offline installs)
+.\scm-install.exe --dest 'D:\SCM' --tier old --no-prompt
+.\scm-install.exe --local-zip .\ServerCoreManager.zip --dest 'D:\SCM'
 ```
 
 > **Re-running performs an upgrade**: program files are overwritten, but your program list (`launcher\programs.json`), logs and resume state are preserved.
@@ -149,19 +193,25 @@ Or save [install.ps1](install.ps1) as a file and load it as UTF-8 so it accepts 
 
 ```
 ServerCoreManager.zip
-├─ 一键运行.bat              ← double-click entry (self-elevates, opens the GUI)
-├─ 打开命令行菜单.bat        ← console menu entry (15-item two-level menu)
-├─ 安装一行命令.bat          ← installs scm into PATH
-├─ Start-GuiReadyApp.ps1     ← unified entry (GUI by default, -Console for the menu)
-├─ Start-GuiReady.ps1        ← console menu
-├─ Install-GuiReadyCommand.ps1
-├─ Resume-GuiReadyPipeline.ps1
-├─ install.ps1 / pack.ps1 / LICENSE / README*
-├─ gui\    ← GUI (main window, action manifest, action runner)
-├─ lib\    ← all capability modules (16) + catalog.json
-└─ launcher\ ← lightweight panel for RDP sessions (usable as the logon shell)
+├─ 一键运行.bat              ← double-click entry (calls scm.exe; opens the GUI, self-elevates)
+├─ 打开命令行菜单.bat        ← calls scm.exe menu (Rust interactive menu)
+├─ 安装一行命令.bat          ← calls scm-install.exe --command-menu (install / uninstall scm)
+├─ scm.exe                   ← unified entry (Rust: GUI launcher, menu, CLI, actions, manifest)
+├─ scm-install.exe           ← Rust installer (also runnable directly)
+├─ ui\bin\ScmUi.exe          ← C# native UI
+├─ ui\bin\scm_core.dll       ← Rust core library (called by the UI via P/Invoke)
+├─ install.ps1 / pack.ps1 / Sign-GuiReady.ps1 / Setup-LegacyPrereq.* / LICENSE / README* / RELEASE_NOTES.md
+├─ lib\catalog.json          ← compatibility catalog only (old PowerShell modules removed)
+├─ launcher\                 ← programs.json + 启动图形界面.bat (RDP panel / logon-shell entry)
+├─ setup\console\            ← terminal beautification themes/text assets (fonts & exes downloaded on demand)
+├─ setup\dll\                ← fallback desktop-experience DLL assets
+├─ store\                    ← curated app catalog (24 entries)
+├─ scripts\                  ← script library user scripts (still PowerShell)
+└─ docs\                     ← documentation assets
 ```
 
+> The release package **no longer contains** `gui\` (PowerShell UI + 29 runners) or `lib\*.ps1` (PowerShell capability modules); the UI and backend are entirely `ui\bin\ScmUi.exe` + `ui\bin\scm_core.dll` + `scm.exe`.
+>
 > If PowerShell refuses to run the scripts after a manual extraction, the package carries the "from the Internet" mark. Run once in the tool directory:
 > `Get-ChildItem -Recurse *.ps1 | Unblock-File`
 
@@ -202,7 +252,7 @@ LSA secret written (password never stored in plaintext in the registry) → real
 
 ### GUI capability self-test
 
-The tool ships with `-SelfTest` and `-LayoutDump`: the former verifies page/card/button counts, the latter dumps the real control-tree coordinates and flags out-of-bounds controls. Both exist to prove the UI actually rendered on Server Core, rather than merely "the process is still alive".
+GUI capability self-test is the Rust action `guitest`: it really creates WinForms/WPF windows in the interactive session (optionally launches Notepad / MMC / Performance Monitor), captures a screenshot and computes pixel statistics to decide whether GUI rendering works. Run it from the Environment page or **All Actions → Detection & Diagnostics → GUI capability self-test**. The old PowerShell UI's `-SelfTest` / `-LayoutDump` switches (and `--powershell-gui` / `SCM_FORCE_PS_GUI`) were removed with that UI; `scm.exe gui` recognizes them, prints a notice and skips, and **no longer falls back to PowerShell**. C# UI layout auditing is done by a development-time test harness that loads `ui\bin\ScmUi.exe` as an assembly and walks every page at 1240×820 and 1024×700.
 
 ---
 
@@ -210,8 +260,9 @@ The tool ships with `-SelfTest` and `-LayoutDump`: the former verifies page/card
 
 | Item | Requirement |
 |---|---|
-| OS | Target: **Windows Server 2008 R2 SP1 and later** **Core** (2008 R2 / 2012 / 2012 R2 / 2016 / 2019 / 2022 / 2025). Only **2022 Core (build 20348.2700)** has been fully tested; **versions below 2019 are untested on real hardware** |
-| PowerShell | 5.1 or later (the bundled one is fine; PowerShell 7 not required) |
+| OS | Target: **Windows Server 2008 R2 SP1 and later** **Core** (2008 R2 / 2012 / 2012 R2 / 2016 / 2019 / 2022 / 2025). Only **2022 Core (build 20348.2700)** has been fully tested; **versions below 2019 are untested on real hardware**. The Rust core/installer are designed with **Rust 1.77.2 + static CRT + Win7-baseline APIs** to run on 2008 R2+, but please verify on real machines before production |
+| Runtime | Rust core (`scm.exe` / `scm-install.exe` / `ui\bin\scm_core.dll`) uses static CRT — no VC++ redistributable required. The C# UI (`ui\bin\ScmUi.exe`) needs .NET Framework 4.x (bundled on modern Windows; on 2008 R2 install .NET 4.6.2 + WMF 5.1 via `Setup-LegacyPrereq.cmd`) |
+| PowerShell | 5.1 or later, only for the 2008 R2 prerequisite script, the script library (`scripts\*.ps1`), terminal beautification helpers (`scm-term.cmd` / `Set-ScmConsoleFont.ps1`) and maintenance scripts (`install.ps1` / `pack.ps1` / `Sign-GuiReady.ps1`). **The main backend and UI no longer depend on PowerShell** |
 | Privileges | Administrator (provisioning, WAC, LSA writes all require it) |
 | Disk | ~5 GB free on C: recommended (FOD package + components) |
 | Network | Windows Update reachable for the FOD; offline environments can use a FOD ISO with `-Source` |
@@ -240,10 +291,13 @@ Yes. The graphics components (`dwm.exe`, `dcomp.dll`, …) only load after a reb
 Expected. See limitation #2.
 
 **Q: `scm` says the tool entry cannot be found.**
-The tool directory was moved or renamed. Re-run `安装一行命令.bat` from that directory (the generated `.cmd` has the tool path baked in).
+The tool directory was moved or renamed. Re-run `安装一行命令.bat` (or `scm-install.exe --command-menu`) from that directory — the generated `.cmd` has the tool path baked in and points at `scm.exe`.
 
 **Q: PowerShell says the file is not digitally signed.**
-The package carries the "from the Internet" mark. Run `Get-ChildItem <tool dir> -Recurse *.ps1 | Unblock-File`. The one-line install method handles this automatically.
+This only affects bundled PowerShell assets (`scripts\*.ps1`, beautification helpers, the 2008 R2 prerequisite script, `pack.ps1` / `Sign-GuiReady.ps1`); `scm.exe` / `ScmUi.exe` / `scm_core.dll` are unaffected. The package carries the "from the Internet" mark — run `Get-ChildItem <tool dir> -Recurse *.ps1 | Unblock-File`. The one-line install method handles this automatically.
+
+**Q: Where did the old PowerShell UI / `ScmCli.ps1` / `GuiReady.*.ps1` go?**
+The backend and UI migrated to Rust + C#. The old PowerShell UI, its fallback, `gui\*.ps1`, `lib\*.ps1`, `Start-GuiReady*.ps1`, `ScmCli.ps1`, `Install-GuiReadyCommand.ps1`, `Resume-GuiReadyPipeline.ps1` and `launcher\Start-Launcher.ps1` were removed; the same capabilities are now provided by `scm.exe`, `ui\bin\ScmUi.exe` and `ui\bin\scm_core.dll`. Only PowerShell assets such as the script library, terminal beautification helpers, 2008 R2 prerequisites and packaging/signing scripts remain.
 
 **Q: Windows Admin Center is installed but unreachable.**
 Run "Windows Admin Center → status check" first. Two key points: **the entry point is `/shell/`, not the root path** (the root returns 403, which is the normal status code of the sign-in page, not a failure); and the self-signed certificate requires clicking "continue" in the browser.
@@ -256,14 +310,15 @@ Because it chains "decide which route applies → install the right thing → ve
 ## Uninstall
 
 ```powershell
-# 1) remove the one-word command
-& 'C:\Program Files\ServerCoreManager\Install-GuiReadyCommand.ps1' -Uninstall
+# 1) remove the one-word command: run 安装一行命令.bat (scm-install.exe --command-menu) and choose [2]
+.\scm-install.exe --command-menu
+#    It only deletes the wrapper it created (default %SystemRoot%\System32\scm.cmd)
 
 # 2) delete the install directory (the tool writes no registry keys other than the auto-logon entry below)
 Remove-Item 'C:\Program Files\ServerCoreManager' -Recurse -Force
 ```
 
-If you enabled **auto-logon**, disable it inside the tool first ("Sessions & logon → auto-logon → disable"), otherwise the auto-logon configuration remains in the registry and LSA.
+If you enabled **auto-logon**, disable it inside the tool first ("Sessions & logon → auto-logon → disable"), otherwise the auto-logon configuration remains in the registry and LSA. If you enabled **terminal beautification**, use "Terminal Beautification → restore" before deleting the directory so the `HKCU` console appearance and `scm-term` command are cleaned up.
 
 An already-installed **App Compatibility FOD is not removed** (it is a system component). To remove it:
 

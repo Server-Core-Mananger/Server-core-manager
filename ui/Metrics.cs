@@ -89,12 +89,12 @@ namespace ScmUi
                 if (cpu < 0)
                 {
                     // 第一次调用只是打点（GetSystemTimes 要两次差值才有意义）。
-                    // 这里等 300ms 再取一次，让首屏就能显示真实 CPU，而不是空 5 秒。
+                    // 这里等 300ms 再取一次，让首屏就能显示真实 CPU。
                     try { Thread.Sleep(300); } catch { }
                     cpu = ReadCpu();
                 }
                 if (cpu >= 0) sample.Cpu = cpu;
-                sample.CpuSrc = "本机采样 · 5s";
+                sample.CpuSrc = "本机采样 · 1s";
             }
             catch
             {

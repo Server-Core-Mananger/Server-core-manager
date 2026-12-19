@@ -1,22 +1,17 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
-using System.Text;
 using System.Threading;
-using System.Web.Script.Serialization;
 
 namespace ScmUi
 {
     // ============================================================
-    // C# ↔ PowerShell 桥：界面只负责显示，所有系统操作仍走既有 runner。
+    // C# ↔ Rust 核心桥：界面只负责显示，所有系统数据与动作由 scm_core.dll 提供。
     //   Bridge.Run("gui\\Run-GuiReadyMonitor.ps1", "metrics", null, d => {...});
-    // runner 的约定没变：-Mode <mode> -OutFile <json> [-ArgsFile <json>]，
-    // 结果封套 {Mode, Stamp, Error, Snap|Data}。回调在后台线程，调用方自己切回 UI。
+    // 保留原 runner/mode 调用形状以兼容既有页面的业务代码；
+    // 结果封套与旧 runner 一致：{Mode, Stamp, Error, Snap|Data|Items...}。
     // ============================================================
     internal static class Bridge
     {
-        private static readonly JavaScriptSerializer Ser = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
         private static string _root;
 
         public static string Root
@@ -26,7 +21,8 @@ namespace ScmUi
                 if (_root == null)
                 {
                     // exe 在 <root>\ui\bin\ScmUi.exe
-                    _root = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\.."));
+                    _root = System.IO.Path.GetFullPath(System.IO.Path.Combine(
+                        AppDomain.CurrentDomain.BaseDirectory, @"..\.."));
                 }
                 return _root;
             }
@@ -34,69 +30,28 @@ namespace ScmUi
 
         public static string StatePath
         {
-            get { return Path.Combine(Root, "state"); }
+            get { return System.IO.Path.Combine(Root, "state"); }
         }
 
         public static void Run(string scriptRel, string mode, Dictionary<string, object> args,
                                Action<Dictionary<string, object>> done, Action<string> fail = null,
                                int timeoutMs = 120000, string switches = null)
         {
-            string work = Path.Combine(Path.GetTempPath(), "scm-ui-" + Guid.NewGuid().ToString("N").Substring(0, 8));
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
                 {
-                    Directory.CreateDirectory(work);
-                    string outFile = Path.Combine(work, "result.json");
-                    var psi = new ProcessStartInfo
-                    {
-                        FileName = "powershell.exe",
-                        CreateNoWindow = true,
-                        UseShellExecute = false,
-                        WindowStyle = ProcessWindowStyle.Hidden
-                    };
-                    string script = Path.Combine(Root, scriptRel);
-                    var sb = new StringBuilder();
-                    sb.Append("-NoProfile -ExecutionPolicy Bypass -File \"").Append(script).Append('"');
-                    // 个别 runner（环境探测）没有 -Mode，只需要 -OutFile
-                    if (!string.IsNullOrEmpty(mode)) sb.Append(" -Mode ").Append(mode);
-                    sb.Append(" -OutFile \"").Append(outFile).Append('"');
-                    // 少量开关参数（例如 dsh 的 -DeepProbe）走这里，避免为它们改 runner 接口
-                    if (!string.IsNullOrEmpty(switches)) sb.Append(' ').Append(switches);
-
-                    if (args != null && args.Count > 0)
-                    {
-                        string af = Path.Combine(work, "args.json");
-                        File.WriteAllText(af, Ser.Serialize(args), new UTF8Encoding(false));
-                        sb.Append(" -ArgsFile \"").Append(af).Append('"');
-                    }
-                    psi.Arguments = sb.ToString();
-
-                    var p = Process.Start(psi);
-                    if (p != null && !p.WaitForExit(timeoutMs))
-                    {
-                        try { p.Kill(); } catch { }
-                        throw new TimeoutException("runner 超过 " + (timeoutMs / 1000) + " 秒没有返回");
-                    }
-                    if (!File.Exists(outFile)) throw new Exception("runner 没有写出结果文件");
-
-                    string json = File.ReadAllText(outFile, Encoding.UTF8);
-                    var dict = Ser.Deserialize<Dictionary<string, object>>(json);
-                    if (dict == null) throw new Exception("结果不是合法 JSON");
-
-                    object err;
-                    if (dict.TryGetValue("Error", out err) && err != null && err.ToString().Length > 0)
-                        throw new Exception(err.ToString());
-
-                    if (done != null) done(dict);
+                    Dictionary<string, object> native;
+                    if (!NativeCore.TryInvoke(scriptRel, mode, args, switches, out native))
+                        throw new Exception("Rust 核心未实现该接口：" + scriptRel + " / " + mode);
+                    object nerr;
+                    if (native.TryGetValue("Error", out nerr) && nerr != null && nerr.ToString().Length > 0)
+                        throw new Exception(nerr.ToString());
+                    if (done != null) done(native);
                 }
                 catch (Exception ex)
                 {
                     if (fail != null) fail(ex.Message);
-                }
-                finally
-                {
-                    try { Directory.Delete(work, true); } catch { }
                 }
             });
         }
